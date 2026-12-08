@@ -47,6 +47,7 @@ import traceback
 import warnings
 
 from . import __version__ as VERSION
+from .asset_scope import is_censored_variant
 
 try:
     import numpy as np
@@ -77,13 +78,12 @@ APP_TITLE = "Azur Lane Painting Restore"
 
 Y_BIAS = 1  # 与官方还原结果对齐的 1 像素纵向补偿(实测)
 
-# 排除的图层后缀: 这些是附属包(人物/背景/前景/和谐等), 不是"主立绘配置包"
+# 这些后缀表示附属包(人物/背景/前景等)
 SUB_SUFFIX = re.compile(r"_(n|rw|front|bj\d*|dec|group|face)$", re.I)
 
 # 纯 UI 子树(按钮/商店标签/信息栏等), 不属于立绘画面
 UI_SUBTREE_BAN = {"Touch", "frameContain"}
-# 需要跳过的图层名: 商店和谐标签、阴影
-LAYER_NAME_BAN = re.compile(r"^(shop_hx|shadow)", re.I)
+LAYER_NAME_BAN = re.compile(r"^shadow", re.I)
 
 RE_V = re.compile(r"^v\s(-?[\d.]+)\s(-?[\d.]+)\s(-?[\d.]+)$")
 RE_VT = re.compile(r"^vt\s([\d.]+)\s([\d.]+)$")
@@ -309,8 +309,8 @@ def read_prefab(ab_path: str, name: str) -> PaintingPrefab:
     def walk(pid, parent_rect, depth):
         d = _tt(objs[pid]) or {}
         nm = d.get("m_Name")
-        if nm in UI_SUBTREE_BAN or LAYER_NAME_BAN.match(str(nm or "")):
-            return                    # 整个 UI 子树跳过
+        if nm in UI_SUBTREE_BAN or LAYER_NAME_BAN.match(nm or "") or is_censored_variant(nm or ""):
+            return
         rects = rects_of(pid)
         rect = rect_of(rects[0], parent_rect) if rects else None
         eff = rect if rect is not None else parent_rect
@@ -338,8 +338,6 @@ def read_prefab(ab_path: str, name: str) -> PaintingPrefab:
                 if res.face_order is None:
                     res.face_order = tuple(order)
                 continue
-            if LAYER_NAME_BAN.match(str(nm or "")):
-                continue
             if sp_pid == 0:                     # 空 Sprite
                 continue
             raw = m.get("mRawSpriteSize") or {}
@@ -351,7 +349,7 @@ def read_prefab(ab_path: str, name: str) -> PaintingPrefab:
                 "is_face": (nm == "face"),
                 "enabled": int(m.get("m_Enabled", 1)) == 1,
                 # 该图层引用的 Sprite 的 PathID: 用于在"图层名对不上包名"时
-                # (典型: _hx / _asmr 变体的主图层, 贴图仍复用基础立绘的 _tex 包)
+                # (例如 _asmr 变体仍复用基础立绘的 _tex 包)
                 # 校验候选包里的 Sprite 是否真的是同一个资源。
                 "sprite_pid": sp_pid,
             }
@@ -374,7 +372,7 @@ def read_prefab(ab_path: str, name: str) -> PaintingPrefab:
 _AB_CACHE = {}
 
 # 图层名对不上包名时要尝试剥掉的"变体后缀"
-_VARIANT_SUF = ("_dark_shadow", "_shophx", "_alter", "_asmr", "_hx", "_ex", "_wjz",
+_VARIANT_SUF = ("_dark_shadow", "_alter", "_asmr", "_ex", "_wjz",
                 "_doa", "_front", "_bj", "_n", "_h", "_g")
 
 
@@ -390,7 +388,7 @@ def _cand_bases(layer_name, prefab_name):
                 b = str(nm)[: -len(suf)]
                 if b and b not in out:
                     out.append(b)
-        # 名字中间带变体后缀 (如 aerbien_rw_hx -> aerbien_rw)
+        # 变体标记也可能在文件名中间。
         for suf in _VARIANT_SUF:
             if suf in low and not low.endswith(suf):
                 idx = low.find(suf)
@@ -402,6 +400,8 @@ def _cand_bases(layer_name, prefab_name):
 
 def _tex_paths(painting_dir, base):
     """按 base 找候选 _tex 包(精确优先)。"""
+    if is_censored_variant(base):
+        return []
     p = os.path.join(painting_dir, base + "_tex")
     if os.path.isfile(p):
         return [p]
@@ -410,7 +410,7 @@ def _tex_paths(painting_dir, base):
     try:
         for f in sorted(os.listdir(painting_dir)):
             fl = f.lower()
-            if fl.endswith("_tex") and fl.startswith(low + "_"):
+            if fl.endswith("_tex") and fl.startswith(low + "_") and not is_censored_variant(fl):
                 res.append(os.path.join(painting_dir, f))
     except OSError:
         pass
@@ -440,7 +440,7 @@ def _typo_tex_path(painting_dir, layer_name, sprite_pid):
     try:
         for f in sorted(os.listdir(painting_dir)):
             fl = f.lower()
-            if not fl.endswith("_tex"):
+            if not fl.endswith("_tex") or is_censored_variant(fl):
                 continue
             stem = fl[:-4]
             if len(stem) != len(want) or "".join(sorted(stem)) != want:
@@ -460,14 +460,11 @@ def load_layer_assets(painting_dir: str, layer_name: str, prefab_name: str,
     只认"名字对得上"的包:
       <layer>_tex  ->  目录中以 <layer>_ 开头的 *_tex
     根图层(layer 名 == 立绘名)才允许退回 <立绘名>_tex。
-    ★ 关键: 不能给任意图层兜底用背景包, 否则会把背景贴进 UI 节点
-      (曾导致 2b_2 的 shop_hx / Touch 标签位置被糊上一块背景图)。
-
-    再补一层: 有些变体的主图层(如 `aerbien_hx` / `bangkeshan_2_hx` / `aimudeng_5_asmr`)
-    的贴图并不在 <图层名>_tex 里, 而是**复用基础立绘的包**(配置包里 Sprite 的 PathID
-    与 `aerbien_tex` / `bangkeshan_2_tex` 里的完全一致)。这种情况按 sprite_pid 校验后采用,
-    校验不通过就不猜(返回 None), 避免贴错图。
+    变体也可能复用基础立绘的包。例如 `aimudeng_5_asmr` 可通过 Sprite PathID
+    匹配基础立绘的贴图。基础包回退须通过 PathID 校验。
     """
+    if is_censored_variant(layer_name) or is_censored_variant(prefab_name or ""):
+        return None, None, None
     cands = [layer_name]
     if prefab_name and prefab_name.lower() == layer_name.lower():
         cands.append(prefab_name)
@@ -483,7 +480,7 @@ def load_layer_assets(painting_dir: str, layer_name: str, prefab_name: str,
         try:
             for f in sorted(os.listdir(painting_dir)):
                 fl = f.lower()
-                if fl == low + "_tex" or (fl.endswith("_tex") and fl.startswith(low + "_")):
+                if fl.endswith("_tex") and fl.startswith(low + "_") and not is_censored_variant(fl):
                     ab = os.path.join(painting_dir, f)
                     break
         except OSError:
@@ -512,6 +509,8 @@ def load_layer_assets(painting_dir: str, layer_name: str, prefab_name: str,
         for o in objs.values():
             if o.type.name == "Texture2D":
                 d = o.read()
+                if is_censored_variant(d.m_Name or ""):
+                    continue
                 if tex_img is None or getattr(d, "m_Name", None) == layer_name:
                     try:
                         tex_img = d.image
@@ -774,7 +773,7 @@ def load_face_pack(face_dir: str, name: str):
     """
     ab = os.path.join(face_dir, name)
     out, pid2img = {}, {}
-    if not os.path.isfile(ab):
+    if is_censored_variant(name) or not os.path.isfile(ab):
         return out, pid2img
     try:
         env, objs = _load_ab(ab)
@@ -784,11 +783,13 @@ def load_face_pack(face_dir: str, name: str):
                 continue
             try:
                 d = o.read()
+                nm = str(getattr(d, "m_Name", "") or "").strip()
+                if not nm or is_censored_variant(nm):
+                    continue
                 img = d.image
             except Exception:
                 continue
-            nm = str(getattr(d, "m_Name", "") or "").strip()
-            if img is not None and nm:
+            if img is not None:
                 out[nm] = img
                 texs[o.path_id] = img
         # Sprite -> 它引用的贴图
@@ -828,8 +829,7 @@ def pick_default_face(pf: "PaintingPrefab", faces: dict, pid2img: dict,
     少数配置包没写这个引用(PathID=0)但图层照样挖了洞(如 haerxibaoweier_3),
     这时按命名约定取 0 号贴图 —— 和表情差分第 1 张是同一张。
 
-    变体自己没有 paintingface 包时(如 jian_3_hx / zhaohe_4_hx), 按 PathID
-    向基础立绘的表情包借用。
+    变体自己没有 paintingface 包时，按 PathID 向基础立绘的表情包借用。
     """
     pid = int(getattr(pf, "face_sprite_pid", 0) or 0)
     if pid:
@@ -867,7 +867,7 @@ def restore_unpacked(tex_dir: str, mesh_dir: str, out_dir: str, only=None):
         stem = os.path.splitext(mf)[0]
         if stem.endswith("-mesh"):
             stem = stem[:-5]
-        if only and stem != only:
+        if is_censored_variant(stem) or (only and stem != only):
             continue
         texp = None
         for cand in (stem + ".png", stem + ".tga"):
@@ -899,7 +899,6 @@ def find_paintings(painting_dir: str):
 
     规则: 若 X 去掉一个结构后缀(_n/_rw/_front/_bjx/_dec/_group) 后得到的名字也是
     一个配置包, 说明 X 只是某立绘的一层/变体, 跳过。
-    _hx(国服和谐) 本身是独立立绘, 保留; 但 X_n_hx 这种"和谐版的 n 变体"跳过。
     """
     try:
         entries = os.listdir(painting_dir)
@@ -908,22 +907,11 @@ def find_paintings(painting_dir: str):
     files = set(entries)
     names = []
     for f in entries:
-        if f.endswith("_tex") or not os.path.isfile(os.path.join(painting_dir, f)):
+        if f.casefold().endswith("_tex") or is_censored_variant(f) or not os.path.isfile(os.path.join(painting_dir, f)):
             continue
-        # 结构性变体?
-        skip = False
-        if SUB_SUFFIX.search(f):
-            if SUB_SUFFIX.sub("", f) in files:
-                skip = True
-        if not skip:
-            for hx in ("_shophx", "_hx"):
-                if f.endswith(hx):
-                    base = f[: -len(hx)]
-                    if SUB_SUFFIX.search(base) and SUB_SUFFIX.sub("", base) in files:
-                        skip = True
-                        break
-        if not skip:
-            names.append(f)
+        if SUB_SUFFIX.search(f) and SUB_SUFFIX.sub("", f) in files:
+            continue
+        names.append(f)
     return sorted(names)
 
 
@@ -948,7 +936,7 @@ def is_prefab(ab_path: str) -> bool:
 # ---------------------------------------------------------------------------
 # 素材完整性检查
 # ---------------------------------------------------------------------------
-UI_LIKE = re.compile(r"^(shop_hx|shadow)", re.I)
+UI_LIKE = LAYER_NAME_BAN
 NUM_LIKE = re.compile(r"^\d+$")
 
 

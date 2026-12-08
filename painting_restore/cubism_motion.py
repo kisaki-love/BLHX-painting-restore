@@ -1,4 +1,5 @@
-"""Convert supported Unity Cubism scalar bindings to motion3 curves."""
+"""Convert Unity Cubism bindings and animation events to motion3 data."""
+import json
 import math
 import struct
 import zlib
@@ -28,8 +29,8 @@ class Bindings:
     path_hashes: set
 
 
-def model_ids(objects):
-    """Read the fixed-width parameter/part ID tables of little-endian Cubism 3–5 MOCs."""
+def model_ids(objects, *, include_drawables=False):
+    """Read fixed-width ID tables of little-endian Cubism 3–5 MOCs."""
     for obj in objects.values():
         if obj.type.name != "MonoBehaviour" or b"MOC3" not in obj.get_raw_data()[:2048]:
             continue
@@ -41,7 +42,10 @@ def model_ids(objects):
         if not 704 <= offsets[0] <= len(data)-24:
             continue
         result = {}
-        for target, count_index, id_section in (("Parameter", 5, 50), ("PartOpacity", 0, 3)):
+        sections = [("Parameter", 5, 50), ("PartOpacity", 0, 3)]
+        if include_drawables:
+            sections.append(("Drawable", 4, 33))
+        for target, count_index, id_section in sections:
             count = struct.unpack_from("<I", data, offsets[0]+count_index*4)[0]
             start = offsets[id_section]
             if start < 704 or start + count*64 > len(data):
@@ -225,9 +229,26 @@ def segments(keys, start, stop):
     return result,nseg,npoint
 
 
-def convert(obj, bindings):
+def animation_events(clip):
+    """Keep Unity's serialized callback arguments and exact 64-bit object IDs."""
+    events = []
+    for event in clip.get("m_Events", []):
+        record = dict(event)
+        pointer = event.get("objectReferenceParameter")
+        if pointer is not None and "m_PathID" in pointer:
+            record["objectReferenceParameter"] = {**pointer, "m_PathID": str(pointer["m_PathID"])}
+        for key in ("time", "floatParameter"):
+            value = record.get(key)
+            if isinstance(value, float) and not math.isfinite(value):
+                record[key] = str(value)
+        events.append(record)
+    return events
+
+
+def convert(obj, bindings, clip=None):
     table, scripts = bindings.direct, bindings.scripts
-    clip = obj.read_typetree()
+    if clip is None:
+        clip = obj.read_typetree()
     m = clip["m_MuscleClip"]
     start,stop = m["m_StartTime"],m["m_StopTime"]
     fps = clip["m_SampleRate"]
@@ -297,7 +318,17 @@ def convert(obj, bindings):
                 npoint += np
     if not curves:
         return None, diagnostics
+    events = []
+    for event in animation_events(clip):
+        when = event.get("time")
+        if isinstance(when, (int, float)) and start <= when <= stop:
+            value = json.dumps(event, ensure_ascii=True, sort_keys=True, separators=(",", ":"))
+            events.append({"Time": when-start, "Value": value})
     meta = dict(Duration=stop-start,Fps=fps,Loop=m.get("m_LoopTime",False),
                 AreBeziersRestricted=True,CurveCount=len(curves),TotalSegmentCount=nseg,
-                TotalPointCount=npoint,UserDataCount=0,TotalUserDataSize=0)
-    return {"Version":3,"Meta":meta,"Curves":curves},diagnostics
+                TotalPointCount=npoint,UserDataCount=len(events),
+                TotalUserDataSize=sum(len(event["Value"].encode("utf8")) for event in events))
+    motion = {"Version":3,"Meta":meta,"Curves":curves}
+    if events:
+        motion["UserData"] = events
+    return motion,diagnostics

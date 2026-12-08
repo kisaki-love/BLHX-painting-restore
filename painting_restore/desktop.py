@@ -1,100 +1,98 @@
-"""Light desktop workspace. All widget access is confined to the Qt event thread."""
+"""Single-window desktop workbench for browsing local resources and exporting them."""
 from __future__ import annotations
 
-import ctypes
-import os
-import sys
-from collections import Counter
+from dataclasses import dataclass, field
 from pathlib import Path
+import sys
 from threading import Event as StopFlag
 
-from PySide6.QtCore import Qt, QThread, Signal, QUrl, QPropertyAnimation, QEasingCurve
-from PySide6.QtGui import QDesktopServices, QIcon, QPixmap, QPainter, QColor, QPolygonF
-from PySide6.QtCore import QMargins, QPointF, QSettings
+from PySide6.QtCore import QEvent, QPoint, QPointF, QSignalBlocker, QSize, Qt, QThread, QTimer, Signal
+from PySide6.QtGui import QColor, QIcon, QKeySequence, QPainter, QPixmap, QPolygonF, QShortcut
 from PySide6.QtWidgets import (
-    QApplication, QWidget, QFrame, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
-    QLineEdit, QComboBox, QCheckBox, QRadioButton, QButtonGroup, QFileDialog, QListWidget, QListWidgetItem,
-    QStackedWidget, QProgressBar, QTreeWidget, QTreeWidgetItem, QHeaderView,
-    QGraphicsOpacityEffect, QAbstractItemView, QScrollArea, QSizePolicy
+    QAbstractItemView, QApplication, QButtonGroup, QCheckBox, QDialog, QDialogButtonBox, QFileDialog,
+    QFrame, QHBoxLayout, QLabel, QLineEdit, QListView, QListWidget, QListWidgetItem, QMenu,
+    QPlainTextEdit, QPushButton, QScrollArea, QSizePolicy, QStackedWidget, QStyle, QToolButton,
+    QVBoxLayout, QWidget,
 )
 
 from . import __version__, dynamic_assets
-from .tasks import IMPORT_EXAMPLE, Job, choose, execute, locate
+from .desktop_queue import ExportQueue
+from .desktop_style import apply_theme
+from .tasks import IMPORT_EXAMPLE, Job, catalog, execute, locate
 from .thumbs import Thumbnails
 
-STEPS = ("导入资源", "选择模式", "设置导出", "执行与结果")
-TITLES = ("导入游戏资源", "选择处理模式", "设置输出", "任务进度与结果")
-STYLE = """
-QWidget {background:#f3f6fa;color:#182f49;font:10pt "Microsoft YaHei UI";}
-QFrame#side,QFrame#panel,QFrame#panel QWidget {background:white}
-QFrame#side QLabel {background:transparent}
-QFrame#side {border-right:1px solid #dbe3ed}
-QFrame#panel {border:1px solid #d8e2ed;border-radius:12px}
-QLabel#brand {font-size:15pt;font-weight:700;color:#163c6b}
-QLabel#title {font-size:22pt;font-weight:700}
-QLabel#lead,QLabel#hint {color:#415b71}
-QLabel#folderGuide {font-size:9pt;color:#485c70}
-QPushButton#step {text-align:left;padding:9px 10px;border:1px solid transparent;border-radius:7px;background:white;color:#51657a}
-QPushButton#step:enabled:hover {background:#edf5ff;color:#134d91}
-QPushButton#step:focus {border-color:#638cbd}
-QPushButton#step:disabled {color:#64768a;background:white}
-QPushButton#step[active="true"] {background:#dfedff;color:#134d91;font-weight:bold;border-radius:7px}
-QLineEdit,QComboBox,QListWidget,QTreeWidget {background:white;border:1px solid #aebdd0;border-radius:6px;padding:5px}
-QLineEdit:focus,QComboBox:focus,QListWidget:focus,QTreeWidget:focus {border-color:#1b68bb}
-QPushButton {padding:6px 14px;background:white;border:1px solid #aebdd0;border-radius:6px;min-height:20px}
-QPushButton:hover {background:#edf5ff;border-color:#638cbd}
-QPushButton#entry {text-align:left;font-size:12pt;padding:8px 18px}
-QPushButton#primary {background:#185ba5;color:white;border-color:#185ba5;font-weight:bold}
-QPushButton#primary:hover {background:#104e92}
-QPushButton:disabled,QPushButton#primary:disabled {background:#e6ecf2;border-color:#dce3eb;color:#66788a}
-QFrame#drop {background:#f1f7ff;border:2px dashed #9cbadd;border-radius:10px}
-QFrame#drop QLabel {background:transparent;color:#174779}
-QProgressBar {min-height:10px;max-height:10px;border:0;border-radius:5px;background:#dce6ef}
-QProgressBar::chunk {background:#276dc0;border-radius:5px}
-QTreeWidget::item,QListWidget::item {min-height:23px}
-QHeaderView::section {background:#eaf0f6;border:0;padding:4px;text-align:left}
-"""
+
+CATEGORIES = {
+    "painting": ("静态立绘", "主图 PNG、可选表情及分层", QStyle.StandardPixmap.SP_FileIcon),
+    "spine": ("Spine 动态立绘", ".skel 或 .json、.atlas、PNG、parts.json", QStyle.StandardPixmap.SP_MediaPlay),
+    "live2d": ("Live2D 模型", ".model3.json、.moc3、PNG、动作与清单", QStyle.StandardPixmap.SP_DriveFDIcon),
+    "background": ("过场与剧情", "原尺寸 PNG", QStyle.StandardPixmap.SP_DirIcon),
+    "startup": ("启动与登录", "原尺寸 PNG", QStyle.StandardPixmap.SP_DesktopIcon),
+}
+KEY = Qt.ItemDataRole.UserRole
+LIST_ICON = QSize(40, 40)
+GRID_ICON = QSize(68, 68)
+GRID_CELL = QSize(163, 110)
 
 
-def icon():
-    pix = QPixmap(64, 64)
-    pix.fill(Qt.GlobalColor.transparent)
-    painter = QPainter(pix)
-    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-    painter.setPen(Qt.PenStyle.NoPen)
-    painter.setBrush(QColor("#1c589c"))
-    painter.drawRoundedRect(0, 0, 64, 64, 15, 15)
-    for y, color in ((37, "#8ebce9"), (30, "#cbe4fa"), (23, "#ffffff")):
-        painter.setBrush(QColor(color))
-        painter.drawPolygon(QPolygonF([QPointF(11,y), QPointF(32,y-11), QPointF(53,y), QPointF(32,y+11)]))
-    painter.end()
-    return QIcon(pix)
-
-
-def motion_enabled():
-    if sys.platform == "win32":
-        enabled = ctypes.c_int()
-        if ctypes.windll.user32.SystemParametersInfoW(0x1042, 0, ctypes.byref(enabled), 0):
-            return bool(enabled.value)
-    return True
+@dataclass
+class Selection:
+    query: str = ""
+    chosen: set[str] = field(default_factory=set)
+    current: str | None = None
+    chosen_only: bool = False
 
 
 def label(text="", role=""):
-    widget = QLabel(text)
-    widget.setWordWrap(True)
+    widget = QLabel(text, objectName=role)
     widget.setTextFormat(Qt.TextFormat.PlainText)
-    widget.setObjectName(role)
+    widget.setWordWrap(True)
     return widget
 
 
-def button(text, slot):
-    widget = QPushButton(text)
-    widget.clicked.connect(slot)
+def button(text, action=None, role=""):
+    widget = QPushButton(text, objectName=role)
+    if action is not None:
+        widget.clicked.connect(action)
     return widget
+
+
+def panel(name, direction, margins, spacing):
+    frame = QFrame(objectName=name)
+    layout = direction(frame)
+    layout.setContentsMargins(*margins)
+    layout.setSpacing(spacing)
+    return frame, layout
+
+
+def side_panel(content, width):
+    scroll = QScrollArea(objectName="sideScroll")
+    scroll.setFixedWidth(width)
+    scroll.setFrameShape(QFrame.Shape.NoFrame)
+    scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+    scroll.setWidgetResizable(True)
+    scroll.setWidget(content)
+    return scroll
+
+
+def logo():
+    pixmap = QPixmap(64, 64)
+    pixmap.fill(Qt.GlobalColor.transparent)
+    with QPainter(pixmap) as painter:
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor("#234fd1"))
+        painter.drawRoundedRect(0, 0, 64, 64, 15, 15)
+        for y, color in ((37, "#9ab5ff"), (30, "#c6d4ff"), (23, "#ffffff")):
+            painter.setBrush(QColor(color))
+            painter.drawPolygon(QPolygonF([QPointF(11, y), QPointF(32, y-11),
+                                            QPointF(53, y), QPointF(32, y+11)]))
+    return QIcon(pixmap)
 
 
 class Worker(QThread):
     update = Signal(object)
+
     def __init__(self, action, parent):
         super().__init__(parent)
         self.action = action
@@ -105,580 +103,729 @@ class Worker(QThread):
     def run(self):
         try:
             self.value = self.action(self.update.emit, self.stop.is_set)
-        except Exception as exc:
-            self.error = str(exc) or type(exc).__name__
+        except Exception as error:
+            self.error = str(error) or type(error).__name__
+
+
+class Picture(QLabel):
+    def __init__(self):
+        super().__init__(objectName="picture")
+        self.original = QPixmap()
+        self.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.setFixedHeight(172)
+        self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
+        self.setAccessibleName("游戏原图预览")
+
+    def show_message(self, message):
+        self.original = QPixmap()
+        self.setText(message)
+
+    def show_image(self, image):
+        self.original = QPixmap.fromImage(image)
+        self.fit()
+
+    def fit(self):
+        if not self.original.isNull():
+            ratio = self.devicePixelRatioF()
+            available = QSize(round(max(1, self.width() - 16) * ratio),
+                              round(max(1, self.height() - 16) * ratio))
+            scaled = self.original.scaled(available.boundedTo(self.original.size()),
+                                          Qt.AspectRatioMode.KeepAspectRatio,
+                                          Qt.TransformationMode.SmoothTransformation)
+            scaled.setDevicePixelRatio(ratio)
+            self.setPixmap(scaled)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self.fit()
 
 
 class Window(QWidget):
     def __init__(self):
-        super().__init__()
-        self.auto_open = False
-        self.setWindowTitle(f"碧蓝航线立绘还原工具 v{__version__}")
-        self.setWindowIcon(icon())
+        super().__init__(objectName="workbench")
+        self.setWindowTitle(f"碧蓝航线资源工作台 v{__version__}")
+        self.setWindowIcon(logo())
         self.setAcceptDrops(True)
-        self.resize(990, 675)
-        self.setMinimumSize(690, 480)
-        self.worker = None
+        self.resize(1120, 746)
+        self.setMinimumSize(820, 640)
+
         self.root = None
-        self.catalog = ()
-        self.names = ()
-        self.selected = set()
-        self.last_job = None
-        self.results = {}
-        self.close_pending = False
-        self.motion = motion_enabled()
-        shell = QVBoxLayout(self)
-        shell.setContentsMargins(0,0,0,0)
-        self.screens = QStackedWidget()
-        shell.addWidget(self.screens)
-        self.screens.addWidget(self.entry_page())
-        workspace = QWidget()
-        self.screens.addWidget(workspace)
-        outer = QHBoxLayout(workspace)
-        outer.setContentsMargins(0,0,0,0)
-        outer.setSpacing(0)
-        side = QFrame(objectName="side")
-        side.setFixedWidth(190)
-        nav = QVBoxLayout(side)
-        nav.setContentsMargins(18,27,18,20)
-        mark = QLabel()
-        mark.setPixmap(self.windowIcon().pixmap(42,42))
-        nav.addWidget(mark)
-        nav.addWidget(label("Painting Restore","brand"))
-        nav.addWidget(label(f"v{__version__}  ·  Windows x64","hint"))
-        self.section_name = label("", "hint")
-        nav.addWidget(self.section_name)
-        self.home_button = button("返回功能首页", lambda: self.screens.setCurrentIndex(0))
-        nav.addWidget(self.home_button)
-        nav.addSpacing(12)
-        self.steps = []
-        for i, title in enumerate(STEPS, 1):
-            entry = QPushButton(f"{i:02}    {title}", objectName="step")
-            entry.clicked.connect(lambda checked=False, target=i-1: self.page(target))
-            nav.addWidget(entry)
-            self.steps.append(entry)
-        nav.addStretch()
-        self.preferences = QSettings("BLHX", "PaintingRestore")
-        self.hide_hx = QCheckBox("隐藏 _hx 和谐版")
-        self.hide_hx.setChecked(self.preferences.value("hide_hx", False, type=bool))
-        self.hide_hx.setToolTip("从列表、检查和导出中排除名称以 _hx 结尾的立绘")
-        self.hide_hx.toggled.connect(self.hx_changed)
-        nav.addWidget(self.hide_hx)
-        nav.addWidget(label("个人非商业使用","hint"))
-        outer.addWidget(side)
-        body = QVBoxLayout()
-        outer.addLayout(body,1)
-        body.setContentsMargins(23,18,23,14)
-        self.title = label(role="title")
-        body.addWidget(self.title)
-        panel = QFrame(objectName="panel")
-        panel_layout = QVBoxLayout(panel)
-        panel_layout.setContentsMargins(15,13,15,13)
-        self.stack = QStackedWidget()
-        panel_layout.addWidget(self.stack)
-        body.addWidget(panel,1)
-        for build in (self.import_page,self.mode_page,self.output_page,self.run_page):
-            page = QWidget()
-            layout = QVBoxLayout(page)
-            layout.setContentsMargins(3,3,3,3)
-            layout.setSpacing(9)
-            build(layout)
-            scroll = QScrollArea()
-            scroll.setWidgetResizable(True)
-            scroll.setFrameShape(QFrame.Shape.NoFrame)
-            scroll.setWidget(page)
-            self.stack.addWidget(scroll)
-        self.note = label(role="hint")
-        body.addWidget(self.note)
-        foot = QHBoxLayout()
-        self.back = button("上一步",self.previous)
-        foot.addWidget(self.back)
-        foot.addStretch()
-        self.next = button("下一步",self.advance)
-        self.next.setObjectName("primary")
-        foot.addWidget(self.next)
-        body.addLayout(foot)
-        self.fade = QGraphicsOpacityEffect(self.stack)
-        self.stack.setGraphicsEffect(self.fade)
-        self.fade.setOpacity(1)
-        self.fade_anim = QPropertyAnimation(self.fade,b"opacity",self)
-        self.fade_anim.setDuration(150)
-        self.page(0)
-
-    def entry_page(self):
-        home = QWidget()
-        layout = QVBoxLayout(home)
-        layout.setContentsMargins(34,28,34,28)
-        layout.addStretch()
-        layout.addWidget(label("Azur Lane Painting Restore", "brand"))
-        layout.addWidget(label("选择资源类型", "title"))
-        self.entry_buttons = {}
-        for kind, title, detail in (
-            ("painting","静态立绘 · painting","还原主图、表情差分与图层"),
-            ("spine","Spine 动态立绘","提取骨骼、图集描述与贴图"),
-            ("background","过场与剧情背景","平铺导出加载或剧情背景 PNG"),
-            ("startup","启动与登录图","导出登录背景与更新背景 PNG"),
-            ("live2d","Live2D 模型","提取模型、贴图、原始动作及模型入口文件"),
-        ):
-            entry = QPushButton(title + "   ｜   " + detail)
-            entry.setObjectName("entry")
-            entry.setMinimumHeight(48)
-            entry.clicked.connect(lambda checked=False, k=kind: self.enter(k))
-            self.entry_buttons[kind] = entry
-            layout.addWidget(entry)
-        layout.addStretch()
-        layout.addWidget(label("本软件免费，请勿付费购买。", "hint"))
-        return home
-
-    def enter(self, kind):
-        if self.worker:
-            return
-        if kind != self.asset_kind:
-            self.selected.clear()
-            self.search.clear()
-            self.results.clear()
-            self.tree.clear()
-            self.last_job = None
-        self.asset_kind = kind
-        self.search.setPlaceholderText("按背景资源名搜索" if kind in dynamic_assets.IMAGE_DIRS else "按资源名搜索，例如 nabulesi_3")
-        self.catalog = self.asset_catalogs.get(kind, ())
-        self.mode.button(0).setChecked(True)
-        self.check_all.setChecked(False)
-        self.section_name.setText({"painting":"静态立绘", "spine":"Spine 动态立绘", "live2d":"Live2D 模型","background":"过场与剧情背景","startup":"启动与登录图"}[kind])
-        self.steps[1].setText("02    选择模式" if kind=="painting" else "02    选择素材")
-        self.apply_scope()
-        self.filter_names()
-        self.screens.setCurrentIndex(1)
-        self.page(1 if self.root else 0)
-        if not self.root and self.source.text().strip():
-            self.auto_open = True
-            self.scan()
-
-    def import_page(self, layout):
-        layout.addWidget(label("Restore illustrations and extract animation assets from local Azur Lane bundles.","lead"))
-        layout.addWidget(label("从本地游戏资源还原静态立绘，提取 Spine 和 Live2D 素材。","lead"))
-        layout.addWidget(label("本软件免费，请勿付费购买。"))
-        releases = "https://github.com/kisaki-love/BLHX-painting-restore/releases"
-        updates = label(role="hint")
-        updates.setTextFormat(Qt.TextFormat.RichText)
-        updates.setText(f'GitHub 更新地址：<a href="{releases}">{releases}</a>')
-        updates.setTextInteractionFlags(Qt.TextInteractionFlag.TextBrowserInteraction)
-        updates.setOpenExternalLinks(True)
-        layout.addWidget(updates)
-        drop = QFrame(objectName="drop")
-        box = QVBoxLayout(drop)
-        box.setContentsMargins(20,20,20,20)
-        box.addWidget(label("将游戏资源文件夹拖到这里"))
-        box.addWidget(label("支持游戏包根目录、files 或 AssetBundles。"))
-        box.addWidget(button("浏览文件夹…",self.browse_source),0,Qt.AlignmentFlag.AlignLeft)
-        layout.addWidget(drop)
-        row = QHBoxLayout()
-        self.source = QLineEdit(placeholderText="或粘贴本地目录并识别")
-        self.source.returnPressed.connect(self.scan)
-        self.source.textEdited.connect(self.invalidate)
-        row.addWidget(self.source,1)
-        row.addWidget(button("识别",self.scan))
-        layout.addLayout(row)
-        self.info = label(IMPORT_EXAMPLE,"hint")
-        self.info.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-        layout.addWidget(self.info)
-        layout.addWidget(label(
-            "选到 AssetBundles 即可，工具会自动读取以下子目录。\n"
-            "painting　提供图层贴图、网格和布局，用来拼合人物与背景。\n"
-            "paintingface　提供表情贴图，用来导出表情差分；部分立绘也用它补全主图的默认脸。\n"
-            "squareicon　提供选择列表中的方形头像，仅用于预览。\n"
-            "spinepainting、live2d　提供动态立绘和模型的原始素材。",
-            "folderGuide",
-        ))
-        layout.addStretch()
-
-    def mode_page(self, layout):
         self.asset_catalogs = {}
         self.asset_kind = "painting"
-        self.mode = QButtonGroup(self)
-        modes = QHBoxLayout()
-        modes.setSpacing(12)
-        for index, text in enumerate(("还原指定立绘", "还原全部立绘", "检查素材")):
-            option = QRadioButton(text)
-            self.mode.addButton(option, index)
-            modes.addWidget(option)
-        self.mode.button(0).setChecked(True)
-        modes.addStretch()
-        layout.addLayout(modes)
-        self.check_all = QCheckBox("检查全部立绘")
-        layout.addWidget(self.check_all)
-        self.search = QLineEdit(placeholderText="按资源名搜索，例如 nabulesi_3")
-        self.search.textChanged.connect(self.filter_names)
-        layout.addWidget(self.search)
-        self.list = QListWidget()
+        self.selections = {kind: Selection() for kind in CATEGORIES}
+        self.worker = None
+        self.working_job = None
+        self.close_pending = False
+        self.source_dirty = True
+        self.items = {}
+        self.list_generation = 0
+        self.preview_generation = 0
+        self.icon_requests = set()
         self.thumbnails = Thumbnails(self)
+
+        shell = QVBoxLayout(self)
+        shell.setContentsMargins(0, 0, 0, 0)
+        shell.setSpacing(0)
+        shell.addWidget(self.make_header())
+        shell.addWidget(self.make_source_bar())
+        body = QHBoxLayout()
+        body.setSpacing(0)
+        body.addWidget(self.make_navigation())
+        body.addWidget(self.make_browser(), 1)
+        body.addWidget(self.make_inspector())
+        shell.addLayout(body, 1)
+        shell.addWidget(self.make_command_bar())
+        self.queue = ExportQueue(self)
+        self.queue.cancelRequested.connect(self.cancel_task)
+        self.queue.retryRequested.connect(self.retry_job)
+        self.queue.historyChanged.connect(self.refresh)
+        self.queue.hide()
+        shell.addWidget(self.queue)
+
+        self.search_timer = QTimer(self, singleShot=True, interval=95)
+        self.search_timer.timeout.connect(self.filter_names)
+        self.icon_timer = QTimer(self, singleShot=True, interval=30)
+        self.icon_timer.timeout.connect(self.load_visible_icons)
+        self.list.verticalScrollBar().valueChanged.connect(self.schedule_icons)
+        self.list.viewport().installEventFilter(self)
+        self.find_shortcut = QShortcut(QKeySequence.StandardKey.Find, self)
+        self.find_shortcut.activated.connect(self.focus_search)
+        self.scan_shortcut = QShortcut(QKeySequence.StandardKey.Open, self)
+        self.scan_shortcut.activated.connect(self.browse_source)
+        self.app = QApplication.instance()
+        apply_theme(self.app, self)
+        self.app.styleHints().colorSchemeChanged.connect(self.refresh_theme)
+        self.enter("painting")
+
+    @property
+    def selection(self):
+        return self.selections[self.asset_kind]
+
+    @property
+    def names(self):
+        return self.asset_catalogs.get(self.asset_kind, ())
+
+    def make_header(self):
+        frame, layout = panel("header", QHBoxLayout, (17, 11, 17, 11), 10)
+        mark = QLabel()
+        mark.setPixmap(self.windowIcon().pixmap(38, 38))
+        layout.addWidget(mark)
+        titles = QVBoxLayout()
+        titles.setSpacing(0)
+        titles.addWidget(label("碧蓝航线资源工作台", "brand"))
+        titles.addWidget(label("Painting Restore", "muted"))
+        layout.addLayout(titles, 1)
+        layout.addWidget(label(f"v{__version__}  ·  Windows x64", "muted"))
+        return frame
+
+    def make_source_bar(self):
+        frame, layout = panel("sourceBar", QHBoxLayout, (17, 7, 17, 7), 8)
+        layout.addWidget(label("资源目录"))
+        self.source = QLineEdit(placeholderText="拖入游戏包体，或粘贴路径后按 Enter")
+        self.source.setAccessibleName("游戏资源目录")
+        self.source.setToolTip(IMPORT_EXAMPLE)
+        self.source.returnPressed.connect(self.scan)
+        self.source.textEdited.connect(self.source_edited)
+        layout.addWidget(self.source, 1)
+        self.source_browse = button("更换目录…", self.browse_source, "quiet")
+        self.source_scan = button("识别", self.scan, "quiet")
+        guide = button("目录指南", self.show_source_guide, "quiet")
+        guide.setToolTip("查看游戏资源路径示例和导入方法")
+        layout.addWidget(self.source_browse)
+        layout.addWidget(self.source_scan)
+        layout.addWidget(guide)
+        self.source_status = label("待识别", "muted")
+        layout.addWidget(self.source_status)
+        return frame
+
+    def show_source_guide(self):
+        dialog = QDialog(self)
+        dialog.setWindowTitle("资源目录指南")
+        dialog.setMinimumWidth(470)
+        layout = QVBoxLayout(dialog)
+        layout.setContentsMargins(18, 16, 18, 14)
+        layout.setSpacing(8)
+
+        layout.addWidget(label("选择哪个目录", "sectionHeading"))
+        layout.addWidget(label("先在游戏内完成资源下载，再把资源复制到电脑并保留原有目录结构。"
+                               "下方三层选任意一层，工具都会定位到 AssetBundles。"))
+        paths = QPlainTextEdit()
+        paths.setAccessibleName("三种可选的资源路径示例")
+        paths.setReadOnly(True)
+        paths.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
+        paths.setPlainText(r"D:\游戏资源\com.bilibili.azurlane" "\n"
+                           r"D:\游戏资源\com.bilibili.azurlane\files" "\n"
+                           r"D:\游戏资源\com.bilibili.azurlane\files\AssetBundles")
+        paths.setFixedHeight(paths.fontMetrics().lineSpacing() * 3 + 25)
+        layout.addWidget(paths)
+
+        layout.addWidget(label("如何导入", "sectionHeading"))
+        layout.addWidget(label("点击「更换目录…」选择文件夹，或直接把文件夹拖进工作台。"
+                               "也可以粘贴完整路径，再按 Enter 或点击「识别」。"))
+        layout.addWidget(label("找不到资源时", "sectionHeading"))
+        layout.addWidget(label("如果选到了 painting、live2d 或 loadingbg 等子目录，"
+                               "请返回上一级选 AssetBundles。渠道服和国际服的包名可能不同，"
+                               "只要目录结构相同即可识别。某一类为空时，请确认游戏已下载该类资源。"))
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
+        buttons.button(QDialogButtonBox.StandardButton.Close).setText("关闭")
+        buttons.rejected.connect(dialog.reject)
+        browse = buttons.addButton("选择文件夹…", QDialogButtonBox.ButtonRole.ActionRole)
+        browse.setObjectName("primary")
+        browse.setEnabled(self.worker is None)
+        browse.clicked.connect(dialog.accept)
+        layout.addWidget(buttons)
+        if dialog.exec() == QDialog.DialogCode.Accepted:
+            self.browse_source()
+        dialog.deleteLater()
+
+    def make_navigation(self):
+        frame, layout = panel("navigation", QVBoxLayout, (9, 17, 9, 11), 5)
+        layout.addWidget(label("资源类型", "sectionHeading"))
+        layout.addSpacing(5)
+        group = QButtonGroup(self)
+        self.categories = {}
+        for kind, (title, _, symbol) in CATEGORIES.items():
+            entry = button(title, lambda checked=False, k=kind: self.enter(k), "nav")
+            entry.setCheckable(True)
+            entry.setIcon(self.style().standardIcon(symbol))
+            group.addButton(entry)
+            layout.addWidget(entry)
+            self.categories[kind] = entry
+        layout.addStretch(1)
+        layout.addWidget(label("个人非商业使用", "muted"))
+        return side_panel(frame, 160)
+
+    def make_browser(self):
+        frame, layout = panel("browser", QVBoxLayout, (15, 14, 15, 7), 8)
+        heading = QHBoxLayout()
+        title = QVBoxLayout()
+        title.setSpacing(2)
+        self.title = label(role="pageHeading")
+        self.library_count = label(role="muted")
+        title.addWidget(self.title)
+        title.addWidget(self.library_count)
+        heading.addLayout(title, 1)
+        group = QButtonGroup(self)
+        for index, text in enumerate(("列表", "图格")):
+            view = button(text, role="toggle")
+            view.setCheckable(True)
+            group.addButton(view, index)
+            heading.addWidget(view)
+        group.button(0).setChecked(True)
+        group.idClicked.connect(self.change_view)
+        layout.addLayout(heading)
+        self.search = QLineEdit(placeholderText="搜索资源名，例如 jishang_3")
+        self.search.setAccessibleName("搜索资源")
+        self.search.setClearButtonEnabled(True)
+        self.search.textChanged.connect(self.search_changed)
+        layout.addWidget(self.search)
+        filters = QHBoxLayout()
+        self.match_count = label(role="muted")
+        filters.addWidget(self.match_count, 1)
+        self.chosen_only = QCheckBox("仅已选")
+        self.chosen_only.toggled.connect(self.set_chosen_only)
+        filters.addWidget(self.chosen_only)
+        self.select_visible = button("全选结果", self.toggle_visible, "quiet")
+        filters.addWidget(self.select_visible)
+        self.select_menu = QToolButton(objectName="quiet")
+        self.select_menu.setText("选择…")
+        menu = QMenu(self.select_menu)
+        menu.addAction("勾选本类全部", self.select_all)
+        menu.addAction("清空本类勾选", self.clear_selection)
+        self.select_menu.setMenu(menu)
+        self.select_menu.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        filters.addWidget(self.select_menu)
+        layout.addLayout(filters)
+
+        self.browser_stack = QStackedWidget()
+        self.list = QListWidget()
+        self.list.setAccessibleName("资源列表")
+        self.list.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self.list.setUniformItemSizes(True)
-        self.list.setSelectionMode(QAbstractItemView.SelectionMode.NoSelection)
-        self.list.itemChanged.connect(self.check_item)
-        layout.addWidget(self.list,1)
-        row = QHBoxLayout()
-        self.visible_btn = button("勾选筛选结果",lambda: self.bulk(True))
-        self.clear_btn = button("清空选择",lambda: self.bulk(False))
-        row.addWidget(self.visible_btn)
-        row.addWidget(self.clear_btn)
-        row.addStretch()
-        layout.addLayout(row)
-        self.count = label(role="hint")
-        layout.addWidget(self.count)
-        self.check_all.toggled.connect(self.refresh)
-        self.mode.buttonClicked.connect(self.refresh)
+        self.list.setIconSize(LIST_ICON)
+        self.list.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.list.setVerticalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
+        self.list.setResizeMode(QListView.ResizeMode.Adjust)
+        self.list.setMovement(QListView.Movement.Static)
+        self.list.itemChanged.connect(self.item_checked)
+        self.list.currentItemChanged.connect(self.current_changed)
+        self.browser_stack.addWidget(self.list)
+        self.empty = label(role="empty")
+        self.empty.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.browser_stack.addWidget(self.empty)
+        layout.addWidget(self.browser_stack, 1)
+        return frame
 
-    def output_page(self,layout):
-        self.summary = label()
-        layout.addWidget(self.summary)
-        row = QHBoxLayout()
-        self.out = QLineEdit(placeholderText="输出目录")
-        self.out.textChanged.connect(self.refresh)
-        row.addWidget(self.out,1)
-        row.addWidget(button("浏览…",self.browse_output))
-        layout.addWidget(label("保存位置"))
-        layout.addLayout(row)
-        self.format = QComboBox()
-        self.format.addItems(["主图＋全部表情","仅主图"])
-        self.format.currentIndexChanged.connect(self.refresh)
-        layout.addWidget(self.format)
-        self.layers = QCheckBox("同时导出各图层 PNG")
-        self.layers.toggled.connect(self.refresh)
+    def make_inspector(self):
+        frame, layout = panel("inspector", QVBoxLayout, (14, 16, 14, 11), 8)
+        layout.addWidget(label("资源详情", "sectionHeading"))
+        self.picture = Picture()
+        layout.addWidget(self.picture)
+        image_controls = QHBoxLayout()
+        self.image_source = label(role="muted")
+        image_controls.addWidget(self.image_source, 1)
+        self.image_mode = QButtonGroup(self)
+        for index, text in enumerate(("船坞图", "头像")):
+            choice = button(text, role="toggle")
+            choice.setCheckable(True)
+            self.image_mode.addButton(choice, index)
+            image_controls.addWidget(choice)
+        self.image_mode.button(0).setChecked(True)
+        self.image_mode.idClicked.connect(lambda _: self.request_preview())
+        layout.addLayout(image_controls)
+        self.asset_title = label(role="assetHeading")
+        self.asset_title.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        layout.addWidget(self.asset_title)
+        self.variant = label(role="muted")
+        layout.addWidget(self.variant)
+        layout.addSpacing(4)
+        layout.addWidget(label("导出文件", "sectionHeading"))
+        self.files = label(role="muted")
+        layout.addWidget(self.files)
+        self.expressions = QCheckBox("导出表情差分")
+        self.expressions.setChecked(True)
+        layout.addWidget(self.expressions)
+        self.layers = QCheckBox("同时输出分层 PNG")
         layout.addWidget(self.layers)
-        self.example = label(role="hint")
-        layout.addWidget(self.example)
-        layout.addStretch()
+        self.related = button("", self.open_related, "quiet")
+        layout.addWidget(self.related, 0, Qt.AlignmentFlag.AlignLeft)
+        layout.addStretch(1)
+        return side_panel(frame, 276)
 
-    def run_page(self,layout):
-        self.phase = label("等待开始")
-        layout.addWidget(self.phase)
-        self.bar = QProgressBar()
-        self.bar.setRange(0,1000)
-        self.bar.setTextVisible(False)
-        self.progress_anim = QPropertyAnimation(self.bar,b"value",self)
-        self.progress_anim.setDuration(150)
-        layout.addWidget(self.bar)
-        self.stats = label(role="hint")
-        layout.addWidget(self.stats)
-        self.tree = QTreeWidget()
-        self.tree.setHeaderLabels(["立绘 / 问题详情","状态","阶段"])
-        self.tree.header().setSectionResizeMode(0,QHeaderView.ResizeMode.Stretch)
-        layout.addWidget(self.tree,1)
-        row = QHBoxLayout()
-        self.retry = button("重试失败项",self.retry_failed)
-        self.open_btn = button("打开输出目录",self.open_output)
-        self.cancel = button("取消任务",self.cancel_task)
-        for b in (self.cancel,self.retry,self.open_btn):
-            row.addWidget(b)
-        row.addStretch()
-        layout.addLayout(row)
+    def make_command_bar(self):
+        frame, row = panel("commandBar", QHBoxLayout, (16, 9, 16, 11), 8)
+        row.setAlignment(Qt.AlignmentFlag.AlignBottom)
+        location = QVBoxLayout()
+        location.setSpacing(3)
+        location.addWidget(label("输出目录", "muted"))
+        self.out = QLineEdit(placeholderText="选择或粘贴输出目录")
+        self.out.setAccessibleName("输出目录")
+        self.out.textChanged.connect(self.refresh)
+        location.addWidget(self.out)
+        row.addLayout(location, 1)
+        row.addWidget(button("浏览…", self.browse_output))
+        self.check_menu = QToolButton()
+        self.check_menu.setText("素材检查")
+        menu = QMenu(self.check_menu)
+        self.check_selected = menu.addAction("检查所选", lambda: self.start_check(False))
+        menu.addAction("检查全部静态立绘", lambda: self.start_check(True))
+        self.check_menu.setMenu(menu)
+        self.check_menu.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        row.addWidget(self.check_menu)
+        self.queue_button = button("导出队列", self.toggle_queue)
+        row.addWidget(self.queue_button)
+        self.export_button = button("导出所选", self.start_export, "primary")
+        row.addWidget(self.export_button)
+        return frame
 
-    def page(self, index):
-        self.stack.setCurrentIndex(index)
-        self.title.setText("选择要导出的素材" if index==1 and self.asset_kind!="painting" else TITLES[index])
-        for i,entry in enumerate(self.steps):
-            entry.setProperty("active", i == index)
-            entry.style().unpolish(entry)
-            entry.style().polish(entry)
-        if self.motion:
-            self.fade_anim.stop()
-            self.fade_anim.setStartValue(.65)
-            self.fade_anim.setEndValue(1.)
-            self.fade_anim.start()
+    def refresh_theme(self, *_):
+        apply_theme(self.app, self)
+
+    def focus_search(self):
+        self.search.setFocus()
+        self.search.selectAll()
+
+    def enter(self, kind):
+        self.asset_kind = kind
+        self.categories[kind].setChecked(True)
+        self.title.setText(CATEGORIES[kind][0])
+        self.files.setText(CATEGORIES[kind][1])
+        for widget in (self.expressions, self.layers, self.check_menu):
+            widget.setVisible(kind == "painting")
+        with QSignalBlocker(self.search), QSignalBlocker(self.chosen_only):
+            self.search.setText(self.selection.query)
+            self.chosen_only.setChecked(self.selection.chosen_only)
+        self.search_timer.stop()
+        self.filter_names()
+
+    def search_changed(self, text):
+        self.selection.query = text
+        self.search_timer.start()
+
+    def set_chosen_only(self, checked):
+        self.selection.chosen_only = checked
+        self.filter_names()
+
+    def change_view(self, view):
+        grid = view == 1
+        self.list.setViewMode(QListView.ViewMode.IconMode if grid else QListView.ViewMode.ListMode)
+        self.list.setIconSize(GRID_ICON if grid else LIST_ICON)
+        self.list.setGridSize(GRID_CELL if grid else QSize())
+        self.list.setWordWrap(grid)
+        self.filter_names()
+
+    def filter_names(self):
+        key = self.selection.query.strip().casefold()
+        visible = [name for name in self.names if key in name.casefold() and
+                   (not self.selection.chosen_only or name in self.selection.chosen)]
+        self.list_generation += 1
+        self.icon_requests.clear()
+        self.items.clear()
+        with QSignalBlocker(self.list):
+            self.list.setUpdatesEnabled(False)
+            try:
+                self.list.clear()
+                for name in visible:
+                    caption = name + ("  ·  ASMR" if name.casefold().endswith("_asmr") else "")
+                    item = QListWidgetItem(caption)
+                    item.setData(KEY, name)
+                    item.setToolTip(name)
+                    if self.list.viewMode() == QListView.ViewMode.IconMode:
+                        item.setSizeHint(GRID_CELL)
+                    elif self.asset_kind not in dynamic_assets.IMAGE_DIRS:
+                        item.setSizeHint(QSize(0, 51))
+                    if self.asset_kind not in dynamic_assets.IMAGE_DIRS or self.list.viewMode() == QListView.ViewMode.IconMode:
+                        item.setIcon(self.thumbnails.blank)
+                    item.setCheckState(Qt.CheckState.Checked if name in self.selection.chosen else Qt.CheckState.Unchecked)
+                    self.list.addItem(item)
+                    self.items[name] = item
+                focus = self.items.get(self.selection.current)
+                if focus is None and visible:
+                    focus = self.items[visible[0]]
+                self.list.setCurrentItem(focus)
+            finally:
+                self.list.setUpdatesEnabled(True)
+        self.browser_stack.setCurrentIndex(0 if visible else 1)
+        if not visible:
+            if not self.root:
+                text = "请先选择游戏资源目录\n支持游戏包根目录、files 或 AssetBundles"
+            elif not self.names:
+                text = "此包体没有这一类可导出的资源。"
+            elif self.selection.chosen_only:
+                text = "当前筛选中没有已选资源。"
+            else:
+                text = "没有匹配的资源，请试试更短的名称。"
+            self.empty.setText(text)
+        self.current_changed(focus)
+        self.schedule_icons()
         self.refresh()
 
-    def all_names(self):
-        return self.mode.checkedId()==1 or (self.mode.checkedId()==2 and self.check_all.isChecked())
-
-    def refresh(self,*_):
-        if not hasattr(self,"next"):
+    def item_checked(self, item):
+        name = item.data(KEY)
+        checked = item.checkState() == Qt.CheckState.Checked
+        if checked == (name in self.selection.chosen):
             return
-        step = self.stack.currentIndex()
-        busy = self.worker is not None
-        for index, entry in enumerate(self.steps):
-            entry.setEnabled(not busy and index < step)
-        self.home_button.setEnabled(not busy)
-        for option in self.mode.buttons():
-            option.setVisible(self.asset_kind=="painting")
-        self.hide_hx.setEnabled(not busy)
-        check = self.mode.checkedId()==2
-        all_names = self.all_names()
-        scope = self.target_names()
-        count = len(scope)
-        self.check_all.setVisible(check)
-        for w in (self.search,self.list,self.visible_btn,self.clear_btn):
-            w.setVisible(not all_names)
-        self.count.setText(f"本次处理 {count} 套  ·  资源库共 {len(self.names)} 套")
-        operation = self.mode.checkedButton().text() if self.asset_kind=="painting" else self.section_name.text()
-        self.summary.setText(f"{operation}  ·  {count} 套")
-        self.format.setVisible(not check and self.asset_kind=="painting")
-        self.layers.setVisible(not check and self.asset_kind=="painting")
-        if step==2:
-            name = scope[0] if scope else "立绘名"
-            names = [f"{name}.png"]
-            if self.format.currentIndex()==0:
-                names.append(f"{name}_exp_1.png …（有表情时）")
-            if self.layers.isChecked():
-                names.append(f"{name}__layer__图层名.png")
-            self.example.setText("报告文件：素材检查报告.txt" if check else
-                "文件示例\n"+"\n".join(names)+"\n\n重新导出会刷新该立绘的主图、旧表情和分层文件。其他文件保留。")
-            if self.asset_kind in dynamic_assets.IMAGE_DIRS:
-                stem = name.replace("~", "~~")
-                self.example.setText(f"保存到所选目录：{stem}.png\n同包多图追加 ~2、~3 等后缀；再次导出刷新该资源的 PNG。")
-            elif self.asset_kind != "painting":
-                info = "骨骼、图集描述、PNG 贴图" if self.asset_kind=="spine" else "MOC3 模型、PNG 贴图、物理配置、原始 AnimationClip、motion3.json 和 model3.json"
-                self.example.setText(f"{info}。清单记录每个文件的来源。\n输出：{dynamic_assets.SOURCES[self.asset_kind]}/{name}/；重复导出另存新目录。")
-        self.next.setText(("下一步","下一步","开始检查" if check else ("开始导出" if self.asset_kind!="painting" else "开始还原"),"返回设置")[step])
-        self.next.setEnabled(not busy and [bool(self.root),count>0,bool(self.out.text().strip()) and count>0,True][step])
-        self.back.setVisible(step in (1,2))
-        self.back.setEnabled(not busy)
-        self.cancel.setEnabled(busy and not self.worker.stop.is_set() if busy else False)
-        self.retry.setEnabled(not busy and any(r.status=="失败" and self.allowed(r.name) for r in self.results.values()))
-        self.open_btn.setEnabled(not busy and self.last_job is not None and self.last_job.output.is_dir())
-        self.note.setText(["识别成功后即可选择处理范围。","可跨搜索结果勾选，选择会保留。","确认保存位置后开始执行。","展开问题条目可查看具体原因。"][step])
-
-    def previous(self):
-        self.page(max(0,self.stack.currentIndex()-1))
-
-    def advance(self):
-        i = self.stack.currentIndex()
-        if i==2:
-            names = self.target_names()
-            if names:
-                self.start(Job(self.root,Path(self.out.text().strip()).resolve(),names,
-                               self.mode.checkedId()==2,self.format.currentIndex()==0,self.layers.isChecked(),asset_kind=self.asset_kind,hide_hx=self.hide_hx.isChecked()))
+        if checked:
+            self.selection.chosen.add(name)
         else:
-            self.page(2 if i==3 else i+1)
-
-    def invalidate(self):
-        self.asset_catalogs.clear()
-        self.root = None
-        self.catalog = ()
-        self.names = ()
-        self.selected.clear()
-        self.thumbnails.reset()
-        self.list.clear()
-        self.info.setText("请识别新的资源目录。")
+            self.selection.chosen.discard(name)
+        if self.selection.chosen_only:
+            QTimer.singleShot(0, self.filter_names)
         self.refresh()
+
+    def toggle_visible(self):
+        if self.search_timer.isActive():
+            self.search_timer.stop()
+            self.filter_names()
+        chosen = self.selection.chosen
+        if chosen.issuperset(self.items):
+            chosen.difference_update(self.items)
+        else:
+            chosen.update(self.items)
+        self.filter_names()
+
+    def select_all(self):
+        self.selection.chosen.update(self.names)
+        self.filter_names()
+
+    def clear_selection(self):
+        self.selection.chosen.clear()
+        self.filter_names()
+
+    def current_changed(self, item, _previous=None):
+        name = item.data(KEY) if item is not None else None
+        if name:
+            self.selection.current = name
+        self.asset_title.setText(name or "请选择资源")
+        asmr = bool(name and name.casefold().endswith("_asmr"))
+        self.variant.setText("ASMR 模式" if asmr else CATEGORIES[self.asset_kind][0] if name else "")
+        alternate = name[:-5] if asmr else f"{name}_asmr" if name else ""
+        self.related_name = alternate if alternate in self.names and alternate != name else None
+        self.related.setVisible(bool(self.related_name))
+        self.related.setText("查看常规版本 →" if asmr else "查看 ASMR 版本 →")
+        self.request_preview(name)
+
+    def open_related(self):
+        if not self.related_name:
+            return
+        name = self.related_name
+        if name not in self.items:
+            self.selection.current = name
+            self.selection.query = ""
+            self.selection.chosen_only = False
+            self.enter(self.asset_kind)
+        if name in self.items:
+            self.list.setCurrentItem(self.items[name])
+            self.list.scrollToItem(self.items[name])
+
+    def request_preview(self, name=None):
+        self.preview_generation += 1
+        generation = self.preview_generation
+        if name is None and self.list.currentItem() is not None:
+            name = self.list.currentItem().data(KEY)
+        is_scene = self.asset_kind in dynamic_assets.IMAGE_DIRS
+        for choice in self.image_mode.buttons():
+            choice.setVisible(bool(name) and not is_scene)
+        self.image_source.clear()
+        if not self.root or not name:
+            self.picture.show_message("选择资源后查看原图")
+            return
+        self.picture.show_message("正在读取包体中的原图…")
+        mode = "icon" if self.image_mode.checkedId() == 1 and not is_scene else "portrait"
+
+        def show(image, source):
+            if generation != self.preview_generation or self.close_pending:
+                return
+            if image.isNull():
+                self.picture.show_message("包体没有提供可用的预览图")
+                return
+            bundle, _, original = source.partition("/")
+            if is_scene:
+                description = "包体原图"
+            else:
+                description = "船坞图" if bundle == "shipyardicon" else "方形头像"
+                if original and original.casefold() != name.casefold():
+                    description = "共用" + description
+            self.image_source.setText(description if is_scene else
+                                      f"{description} · {image.width()}×{image.height()}")
+            self.image_source.setToolTip(source)
+            self.picture.show_image(image)
+
+        self.thumbnails.request(self.root, name, mode, show)
+
+    def eventFilter(self, obj, event):
+        if obj is self.list.viewport() and event.type() in (QEvent.Type.Resize, QEvent.Type.Show):
+            self.schedule_icons()
+        return super().eventFilter(obj, event)
+
+    def schedule_icons(self, *_):
+        if hasattr(self, "icon_timer"):
+            self.icon_timer.start()
+
+    def load_visible_icons(self):
+        if not self.root or not self.list.isVisible() or self.close_pending:
+            return
+        if self.asset_kind in dynamic_assets.IMAGE_DIRS and self.list.viewMode() == QListView.ViewMode.ListMode:
+            return
+        viewport = self.list.viewport()
+        grid = self.list.viewMode() == QListView.ViewMode.IconMode
+        xs = range(9, viewport.width(), 54) if grid else (9, max(9, viewport.width() // 2))
+        ys = range(2, viewport.height(), 35 if grid else 20)
+        rows = {self.list.indexAt(QPoint(x, y)).row() for x in xs for y in ys}
+        generation = self.list_generation
+        for row in sorted(rows):
+            if row < 0:
+                continue
+            name = self.list.item(row).data(KEY)
+            if name in self.icon_requests:
+                continue
+            self.icon_requests.add(name)
+
+            def show(image, _source, name=name):
+                if generation == self.list_generation and not self.close_pending:
+                    if image.isNull():
+                        self.icon_requests.discard(name)
+                    else:
+                        self.items[name].setIcon(QIcon(QPixmap.fromImage(image)))
+
+            self.thumbnails.request(self.root, name, "icon", show)
+
+    def source_edited(self, _text):
+        self.source_dirty = True
+        self.set_source_status("待识别", "muted")
+        self.refresh()
+
+    def set_source_status(self, text, role, detail=""):
+        self.source_status.setText(text)
+        self.source_status.setToolTip(detail)
+        self.source_status.setObjectName(role)
+        self.source_status.style().unpolish(self.source_status)
+        self.source_status.style().polish(self.source_status)
+        self.source.setToolTip(detail or IMPORT_EXAMPLE)
 
     def browse_source(self):
         if self.worker:
             return
-        path = QFileDialog.getExistingDirectory(self,"选择游戏资源目录")
-        if path:
-            self.source.setText(path)
+        chosen = QFileDialog.getExistingDirectory(self, "选择游戏资源目录", self.source.text().strip())
+        if chosen:
+            self.source.setText(chosen)
             self.scan()
 
     def browse_output(self):
-        path = QFileDialog.getExistingDirectory(self,"选择保存位置",self.out.text())
-        if path:
-            self.out.setText(path)
+        chosen = QFileDialog.getExistingDirectory(self, "选择输出目录", self.out.text().strip())
+        if chosen:
+            self.out.setText(chosen)
 
-    def worker_start(self,action,finished):
-        worker = Worker(action,self)
+    def run_worker(self, action, finished, event_handler=None):
+        worker = Worker(action, self)
         self.worker = worker
-        worker.update.connect(self.on_event)
+        if event_handler is not None:
+            worker.update.connect(event_handler)
         worker.finished.connect(finished)
         worker.start()
         self.refresh()
+
+    def release_worker(self):
+        worker = self.worker
+        self.worker = None
+        worker.deleteLater()
+        return worker
 
     def scan(self):
         if self.worker:
             return
         text = self.source.text().strip().strip('"')
-        self.invalidate()
-        self.info.setText("正在识别资源目录…")
-        self.stack.currentWidget().setEnabled(False)
+        if not text:
+            self.set_source_status("请选择目录", "error", IMPORT_EXAMPLE)
+            self.source.setFocus()
+            return
+        self.source_dirty = True
+        self.set_source_status("正在识别…", "muted")
+
         def action(_, stopped):
             root = locate(text)
-            catalogs = {k:dynamic_assets.catalog(root,k) for k in dynamic_assets.SOURCES}
-            from .rendering import find_paintings
-            catalogs["painting"] = tuple(find_paintings(str(root/"painting")))
-            return root,catalogs
-        self.worker_start(action,self.scan_done)
+            catalogs = {}
+            for kind in CATEGORIES:
+                if stopped():
+                    return None
+                catalogs[kind] = catalog(root, kind)
+            return root, catalogs
 
-    def take_worker(self):
-        w = self.worker
-        self.worker = None
-        w.deleteLater()
-        return w
+        self.run_worker(action, self.scan_done)
 
     def scan_done(self):
-        w = self.take_worker()
-        self.stack.currentWidget().setEnabled(True)
-        if w.error:
-            self.info.setText(w.error)
-        else:
-            self.root,self.asset_catalogs = w.value
-            self.catalog = self.asset_catalogs[self.asset_kind]
-            self.apply_scope()
-            if not self.out.text():
-                self.out.setText(str(self.root.parent/"还原输出"))
-            self.filter_names()
-            if self.auto_open:
-                self.auto_open = False
-                self.page(1)
-        self.refresh()
+        worker = self.release_worker()
         if self.close_pending:
             self.close()
-
-    def allowed(self, name):
-        return not (self.hide_hx.isChecked() and (name.casefold().endswith("_hx") or name.casefold().startswith("loadingbg_hx__")))
-
-    def target_names(self):
-        if self.all_names():
-            return self.names
-        return tuple(sorted(n for n in self.selected if self.allowed(n)))
-
-    def apply_scope(self):
-        self.names = tuple(n for n in self.catalog if self.allowed(n))
-        if self.root:
-            face = "已找到表情目录" if (self.root/"paintingface").is_dir() else "缺少表情目录"
-            self.info.setText(f"{self.root}\n可用 {len(self.names)} 套 · 隐藏 {len(self.catalog)-len(self.names)} 套" + (f" · {face}" if self.asset_kind=="painting" else ""))
-
-    def hx_changed(self, enabled):
-        self.preferences.setValue("hide_hx", enabled)
-        self.apply_scope()
-        self.filter_names()
-        if self.last_job:
-            for i in range(self.tree.topLevelItemCount()):
-                item = self.tree.topLevelItem(i)
-                item.setHidden(not self.allowed(item.text(0)))
-            self.update_stats()
-            if not self.worker:
-                self.phase.setText("任务已结束 · 当前筛选结果")
-        self.refresh()
-
-    def update_stats(self):
-        counts = Counter(r.status for r in self.results.values() if self.allowed(r.name))
-        self.stats.setText("     ".join(f"{k} {counts[k]}" for k in ("成功","已导出（有说明）","部分完成","失败","取消")))
-
-    def filter_names(self,*_):
-        key = self.search.text().strip().casefold()
-        self.list.blockSignals(True)
-        self.thumbnails.reset()
-        self.list.clear()
-        for name in self.names:
-            if key in name.casefold():
-                item = QListWidgetItem(name)
-                if self.asset_kind not in dynamic_assets.IMAGE_DIRS:
-                    item.setIcon(self.thumbnails.blank)
-                    item.setSizeHint(self.thumbnails.size.grownBy(QMargins(0,4,0,4)))
-                item.setCheckState(Qt.CheckState.Checked if name in self.selected else Qt.CheckState.Unchecked)
-                self.list.addItem(item)
-        self.list.blockSignals(False)
-
-    def check_item(self,item):
-        if item.checkState()==Qt.CheckState.Checked:
-            self.selected.add(item.text())
+            return
+        if worker.error or worker.value is None:
+            detail = worker.error or IMPORT_EXAMPLE
+            self.set_source_status("识别失败", "error", detail)
+            if self.root is None:
+                self.empty.setText(detail)
+            self.refresh()
+            return
+        root, catalogs = worker.value
+        old_default = str(self.root.parent / "还原输出") if self.root else ""
+        if self.root != root:
+            self.thumbnails.reset()
+            self.selections = {kind: Selection() for kind in CATEGORIES}
         else:
-            self.selected.discard(item.text())
-        self.refresh()
+            for kind, names in catalogs.items():
+                self.selections[kind].chosen.intersection_update(names)
+        self.root = root
+        self.asset_catalogs = catalogs
+        self.source_dirty = False
+        self.source.setText(str(root))
+        self.set_source_status("已识别", "ready")
+        if not self.out.text().strip() or self.out.text().strip() == old_default:
+            self.out.setText(str(root.parent / "还原输出"))
+        kind = self.asset_kind if catalogs[self.asset_kind] else next(
+            (key for key in CATEGORIES if catalogs[key]), self.asset_kind)
+        self.enter(kind)
 
-    def bulk(self,yes):
-        if yes:
-            self.selected.update(self.list.item(i).text() for i in range(self.list.count()))
-        else:
-            self.selected.clear()
-        self.filter_names()
-        self.refresh()
+    def refresh(self, *_):
+        active = self.worker is not None
+        ready = self.root is not None and not self.source_dirty
+        choices = len(self.selection.chosen)
+        has_output = bool(self.out.text().strip().strip('"'))
+        self.source.setEnabled(not active)
+        self.source_scan.setEnabled(not active and bool(self.source.text().strip()))
+        self.source_browse.setEnabled(not active)
+        self.search.setEnabled(bool(self.names))
+        self.select_menu.setEnabled(bool(self.names))
+        self.select_visible.setEnabled(bool(self.items))
+        checked = bool(self.items) and self.selection.chosen.issuperset(self.items)
+        self.select_visible.setText("取消全选" if checked else "全选结果")
+        self.chosen_only.setEnabled(bool(self.names))
+        self.library_count.setText(f"当前包体 · {len(self.names)} 项资源" if self.root else "等待识别游戏资源")
+        self.match_count.setText(f"{len(self.items)} 项匹配 · 已选 {choices} 项")
+        self.export_button.setText(f"导出所选 {choices} 项" if choices else "导出所选")
+        self.export_button.setEnabled(ready and not active and bool(choices) and has_output)
+        self.check_selected.setEnabled(bool(choices))
+        self.check_menu.setEnabled(ready and not active and bool(self.names) and has_output)
+        count = self.queue.count
+        self.queue_button.setText(f"导出队列  {count}" if count else "导出队列")
+        self.queue_button.setToolTip("展开或收起任务结果")
 
-    def start(self,job,retry=False):
+    def start_export(self):
+        self.create_job(False, False)
+
+    def start_check(self, all_names):
+        self.create_job(True, all_names)
+
+    def create_job(self, check, all_names):
+        if self.worker or not self.root or self.source_dirty:
+            return
+        names = tuple(self.names if all_names else sorted(self.selection.chosen))
+        output = self.out.text().strip().strip('"')
+        if not output or not names:
+            return
+        job = Job(self.root, Path(output).expanduser(), names, check=check,
+                  expressions=self.expressions.isChecked(), layers=self.layers.isChecked(),
+                  asset_kind=self.asset_kind)
+        self.start(job)
+
+    def start(self, job):
         if self.worker:
             return
-        self.last_job = job
-        if not retry:
-            self.results.clear()
-            self.tree.clear()
-        else:
-            replaced = set(job.names)
-            for i in reversed(range(self.tree.topLevelItemCount())):
-                if self.tree.topLevelItem(i).text(0) in replaced:
-                    self.tree.takeTopLevelItem(i)
-        self.bar.setValue(0)
-        self.phase.setText("正在准备任务…")
-        self.stats.setText(f"本轮已处理 0 / {len(job.names)}")
-        self.page(3)
-        self.worker_start(lambda notify,stopped: execute(job,notify,stopped),self.finished)
+        self.working_job = job
+        title = "素材检查" if job.check else CATEGORIES[job.asset_kind][0]
+        self.queue.show()
+        self.queue.begin(job, title)
+        self.run_worker(lambda notify, stopped: execute(job, notify, stopped), self.finished, self.queue.update)
 
-    def on_event(self,event):
-        if not self.worker.stop.is_set():
-            self.phase.setText(f"{event.name}  ·  {event.stage}")
-        if event.result:
-            r=event.result
-            self.results[r.name]=r
-            if r.status!="取消" or r.stage!="尚未开始":
-                item=QTreeWidgetItem([r.name,r.status,r.stage])
-                self.tree.addTopLevelItem(item)
-                for line in r.detail.splitlines():
-                    child=QTreeWidgetItem([line])
-                    item.addChild(child)
-                    child.setFirstColumnSpanned(True)
-                    child.setToolTip(0,line)
-            total=len(self.last_job.names)
-            self.stats.setText(f"本轮已处理 {event.done} / {total}")
-            target=round(1000*event.done/total)
-            if self.motion:
-                self.progress_anim.stop()
-                self.progress_anim.setStartValue(self.bar.value())
-                self.progress_anim.setEndValue(target)
-                self.progress_anim.start()
-            else:
-                self.bar.setValue(target)
+    def retry_job(self, job):
+        self.start(job)
 
     def finished(self):
-        w=self.take_worker()
-        counts=Counter(r.status for r in self.results.values())
-        self.phase.setText(("任务失败 · "+w.error) if w.error else
-            "已取消" if w.stop.is_set() or counts["取消"] else
-            "处理结束，有问题需要查看" if counts["失败"] or counts["部分完成"] else "处理完成")
-        self.update_stats()
+        worker = self.release_worker()
+        self.working_job = None
+        self.queue.finish(worker.value or [], worker.error)
         self.refresh()
         if self.close_pending:
             self.close()
 
-    def retry_failed(self):
-        from dataclasses import replace
-        names=tuple(n for n,r in self.results.items() if r.status=="失败" and self.allowed(n))
-        if names:
-            self.start(replace(self.last_job, names=names, report_name="素材检查重试报告.txt"), retry=True)
-
-    def open_output(self):
-        QDesktopServices.openUrl(QUrl.fromLocalFile(str(self.last_job.output)))
+    def toggle_queue(self):
+        self.queue.setVisible(not self.queue.isVisible())
 
     def cancel_task(self):
-        if self.worker:
+        if self.worker and self.working_job:
             self.worker.stop.set()
-            self.phase.setText("正在取消…")
-            self.refresh()
+            self.queue.request_cancel()
 
-    def dragEnterEvent(self,event):
-        urls=event.mimeData().urls()
-        if self.screens.currentIndex()==1 and not self.worker and len(urls)==1 and urls[0].isLocalFile() and Path(urls[0].toLocalFile()).is_dir():
+    def dragEnterEvent(self, event):
+        urls = event.mimeData().urls()
+        if not self.worker and len(urls) == 1 and urls[0].isLocalFile() and Path(urls[0].toLocalFile()).is_dir():
             event.acceptProposedAction()
 
-    def dropEvent(self,event):
-        if not self.worker:
-            self.page(0)
-            self.source.setText(event.mimeData().urls()[0].toLocalFile())
+    def dropEvent(self, event):
+        urls = event.mimeData().urls()
+        if not self.worker and len(urls) == 1 and urls[0].isLocalFile() and Path(urls[0].toLocalFile()).is_dir():
+            self.source.setText(urls[0].toLocalFile())
             self.scan()
             event.acceptProposedAction()
 
-    def closeEvent(self,event):
+    def closeEvent(self, event):
         if self.worker:
-            self.close_pending=True
-            self.cancel_task()
+            self.close_pending = True
+            self.worker.stop.set()
+            if self.working_job:
+                self.queue.request_cancel()
             event.ignore()
         else:
+            self.close_pending = True
+            self.preview_generation += 1
+            self.list_generation += 1
+            self.search_timer.stop()
+            self.icon_timer.stop()
             self.thumbnails.close()
             event.accept()
 
 
 def gui():
-    app=QApplication.instance() or QApplication(sys.argv)
+    app = QApplication.instance() or QApplication(sys.argv)
     app.setStyle("Fusion")
-    app.styleHints().setColorScheme(Qt.ColorScheme.Light)
-    app.setStyleSheet(STYLE)
-    window=Window()
+    window = Window()
     window.show()
     return app.exec()

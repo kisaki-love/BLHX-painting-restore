@@ -1,74 +1,61 @@
-# Azur Lane Painting Restore
+# 碧蓝航线资源工作台
 
-Restore static illustrations and export Spine or Live2D assets from your local *Azur Lane* game files. This repository contains the v2.2 source for a Windows x64 desktop app and a command-line exporter. The interface is in Simplified Chinese.
+从本地《碧蓝航线》资源还原静态立绘和表情差分，导出 Spine、Live2D、过场背景和静态登录图。提供中文 Windows x64 便携版，自带运行环境，可直接解压使用。
 
-**[Download the v2.2 Windows x64 portable ZIP](https://github.com/kisaki-love/BLHX-painting-restore/releases/download/v2.2/PaintingRestore-v2.2-windows-x64.zip)** · [v2.2 release notes](https://github.com/kisaki-love/BLHX-painting-restore/releases/tag/v2.2) · [Changelog](CHANGELOG.md) · [中文说明](#碧蓝航线立绘还原工具)
+**[下载 v2.3.2 Windows x64 便携包](https://github.com/kisaki-love/BLHX-painting-restore/releases/download/v2.3.2/PaintingRestore-v2.3.2-windows-x64.zip)** · [本版更新](https://github.com/kisaki-love/BLHX-painting-restore/releases/tag/v2.3.2) · [历史版本](https://github.com/kisaki-love/BLHX-painting-restore/releases) · [English](#english)
 
-![Resource selection in the Windows desktop app](docs/界面.png)
+## 三步开始
 
-| Entry | Output |
-|---|---|
-| Backgrounds | Story scenes, loading illustrations and layered textures as individual PNGs. |
-| Startup / login | Login images and available update backgrounds as PNGs. |
-| Painting | Full-size transparent artwork, numbered expression variants and optional layers. Identical source faces are skipped before composition. |
-| Spine | Skeleton, atlas and texture files extracted for the selected model. |
-| Live2D | Compiled model, texture atlases, original Unity animation clips and converted Cubism motions. Physics, poses and expressions are included when available. |
+1. **解压**整份 ZIP，双击 `PaintingRestore.exe`。保留同目录的 `_internal` 文件夹。
+2. **导入**本地游戏包根目录、`files` 或 `AssetBundles`。可拖入文件夹，也可粘贴路径后按 Enter。顶部的 **目录指南** 有路径示例。
+3. **在左侧选资源类型**，中间搜索并勾选，底部设定输出目录并开始导出。队列里可打开实际产物、取消本批或重试未完成的资源。
 
-Background and login images are saved directly in the chosen folder. Additional textures in a bundle get numbered suffixes (`~2`, `~3`, …).
+![Windows 工作台及顶部的目录指南按钮](docs/界面.png)
 
-### Get started
+## 可以导出什么
 
-1. Extract the entire ZIP and run `PaintingRestore.exe`. Keep the adjacent `_internal` directory. The portable build includes Python and its dependencies.
-2. Choose a resource type and select the game package folder, `files`, or `AssetBundles`. For example, select `com.bilibili.azurlane/files/AssetBundles` so that sibling resource folders can be found.
-3. Search for a skin, select it, choose an output directory and start the task. Expand a result to see missing assets or conversion issues.
+| 资源 | 输出 |
+| --- | --- |
+| **静态立绘** | 透明 PNG 主图、表情差分、可选分层 PNG，另有素材检查入口。 |
+| **Spine 动态立绘** | 骨骼、图集和贴图。多层模型的顺序、变换与初始动作记录在 `parts.json`。 |
+| **Live2D 模型** | `.model3.json`、`.moc3`、贴图、原始 Unity 动作和转换后的 Cubism 动作。 |
+| **过场与剧情** | 剧情场景、剧情地图底图、画廊原图、可作为加载图的一格漫画及加载贴图。 |
+| **启动与登录** | 静态登录背景、游戏标志及包体内可用的更新背景。 |
 
-For Live2D, open the generated `<skin>.model3.json` in Cubism Viewer. The exporter keeps the serialized clips in `AnimationClip/` and writes supported parameter and part-opacity curves to `motions/*.motion3.json`. It also exports model opacity and supported eye/mouth controller curves. Source paths with no matching target are recorded in `manifest.json`, with path and property hashes for diagnosis. The game’s touch rules, voice menus and EX Studio interactions require separate configuration.
+搜索和勾选按资源类型保留。详情优先显示游戏自带的船坞图，缺失时使用方形头像。资源列表按原版筛选，导出范围以本地包体为准。
 
-### Command line
+## 怎样查看结果
+
+- **Live2D** 可在 Cubism Viewer 打开 `<皮肤名>.model3.json`。动作事件、可识别的转场及未匹配的绑定可在 `manifest.json` 查看。游戏里的点击、拖拽和语音互动依赖对应的播放逻辑。
+- **Spine** 请使用与骨骼文件版本相符的查看器。多层模型可参考 `parts.json` 组装。
+- **已导出（有说明）** 表示产物已写入，清单记录了源资源的附注，例如空动作或没有对应部件的轨道。批量处理时，可以优先查看「部分完成」和「失败」的条目。
+- **背景和登录图** 直接保存为 PNG，同一资源包的多张图追加 `~2`、`~3` 等后缀。部分开屏画面由游戏以视频播放。
+
+<details>
+<summary>命令行与源码运行</summary>
 
 ```powershell
 .\PaintingRestore-CLI.exe --asset-type live2d --bundles "D:\Game\files\AssetBundles" --out "D:\Exports" --only nabulesi_3
 ```
 
-Other asset types include `painting`, `spine`, `background`, and `startup`. Run `--help` for all options.
+`--asset-type` 还支持 `painting`、`spine`、`background` 和 `startup`。运行 `--help` 查看完整参数。
 
-## 碧蓝航线立绘还原工具
-
-从本地《碧蓝航线》资源还原静态立绘，或提取 Spine、Live2D 动态素材。当前源码版本为 v2.2。**软件免费，请勿付费购买。** [下载 v2.2 Windows x64 便携包](https://github.com/kisaki-love/BLHX-painting-restore/releases/download/v2.2/PaintingRestore-v2.2-windows-x64.zip) · [GitHub 更新地址](https://github.com/kisaki-love/BLHX-painting-restore/releases) · [更新记录](CHANGELOG.md)
-
-1. 完整解压 ZIP，双击 `PaintingRestore.exe`。保留同目录的 `_internal` 文件夹，无需另装 Python。
-2. 在首页选择资源类型，拖入游戏包根目录、`files` 或 `AssetBundles`。目录示例为 `com.bilibili.azurlane/files/AssetBundles`。
-3. 搜索并勾选资源，设置输出目录后开始。勾选状态会跨搜索保留；启用「隐藏 _hx 和谐版」会从本次处理范围排除这些变体。任务结束后可展开查看问题或重试失败项。
-
-| 入口 | 能导出什么 |
-|---|---|
-| 过场与剧情背景 | 剧情与加载贴图按原尺寸平铺导出 PNG。 |
-| 启动与登录图 | 登录与更新背景平铺导出，同包多图追加 `~2`、`~3` 等后缀。 |
-| 静态立绘 | 主图、从 `_exp_1.png` 开始编号的表情差分，可选分层 PNG。每套底图只合成一次，贴脸前跳过重复源表情。 |
-| Spine | 骨骼、图集描述及贴图。按模型引用从共享资源包提取所选变体的素材。 |
-| Live2D | `.moc3`、贴图、原始 `.animclip.bin` 和转换后的 `.motion3.json`。模型和贴图索引完整时生成 `.model3.json` 入口，物理、姿势、表情及遮罩按资源提供。 |
-
-要预览 Live2D，请在 Cubism Viewer 中打开导出目录里的 `<皮肤名>.model3.json`。动作导出支持模型透明度及可匹配的眨眼、口型轨道。清单分别记录源模型无对应目标、无绑定动作和未解决的转换问题，并保留原始动作。游戏点击、拖动、语音菜单及 EX Studio 互动需另外配置。命令行参数见上方示例或 `PaintingRestore-CLI.exe --help`。
-
-### Run from source / 从源码运行
-
-Python 3.12
+从源码运行需要 Python 3.12。
 
 ```sh
 python -m pip install -r requirements.txt
 python al_restore.py --gui
+python -m unittest discover -s tests
 ```
 
-[Application modules / 应用模块](painting_restore/) · [Tests / 测试](tests/) · [Build notes / 构建说明](AGENTS.md)
+[构建说明](AGENTS.md) · [更新记录](CHANGELOG.md)
 
-### License / 使用许可
+</details>
 
-The v2.2 project license permits personal, non-commercial use of the tool. Game files and game content in exported results are subject to applicable laws, service terms and rights holders’ permissions.
+## 使用许可
 
-v2.2 的项目许可允许个人非商业使用工具。游戏资源及导出内容中包含的游戏素材，适用相关法律、游戏服务协议和权利人的授权。
+工具免费供个人非商业使用。便携包附有项目许可及第三方许可；输入游戏资源和含游戏素材的导出内容遵循相应权利人的授权。立绘图层的拼合思路参考了 ALPA。 [项目许可](LICENSE) · [ALPA](https://github.com/Deficuet/AzurLanePaintingAnalysis-Kt)
 
-[Project license / 许可全文](LICENSE)
+## English
 
-### Credits / 致谢
-
-Developed with AI assistance. The approach to composing artwork layers draws on ALPA. 本工具由 AI 辅助开发，立绘图层的拼合思路参考了 [ALPA](https://github.com/Deficuet/AzurLanePaintingAnalysis-Kt)。
+**Azur Lane Painting Restore** reconstructs static paintings and expressions from local game files and exports Spine, Live2D, story and loading assets, and static login images. The Windows x64 ZIP includes a Simplified Chinese desktop app and a CLI. Extract the whole ZIP, launch `PaintingRestore.exe`, and choose the package folder, `files`, or `AssetBundles`. [Download v2.3.2](https://github.com/kisaki-love/BLHX-painting-restore/releases/tag/v2.3.2)

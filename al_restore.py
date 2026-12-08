@@ -31,8 +31,11 @@ def main():
         return
     if a.bundles:
         only = [s.strip() for s in a.only.split(",")] if a.only else None
-        root = locate(a.bundles)
-        names = choose(root, only, a.jobs, a.asset_type)
+        try:
+            root = locate(a.bundles)
+            names = choose(root, only, a.jobs, a.asset_type)
+        except ValueError as exc:
+            ap.error(str(exc))
         job = Job(root, Path(a.out or root.parent / "还原输出"), names,
                   expressions=not a.no_face, layers=a.layer, align=not a.no_face_align, asset_kind=a.asset_type)
         def report(event):

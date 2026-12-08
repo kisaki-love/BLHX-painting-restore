@@ -1,7 +1,7 @@
 """Immutable jobs and per-painting transactions shared by the CLI and GUI."""
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from tempfile import NamedTemporaryFile, gettempdir
 from contextlib import contextmanager
@@ -14,6 +14,7 @@ import re
 
 from . import dynamic_assets
 from . import rendering as engine
+from .asset_scope import is_censored_variant
 
 
 IMPORT_EXAMPLE = "目录示例：com.bilibili.azurlane / files / AssetBundles"
@@ -24,23 +25,30 @@ def locate(folder):
         raise ValueError("请选择游戏包根目录、files 或 AssetBundles。")
     directory = Path(folder).expanduser().resolve()
     for root in (directory, directory / "AssetBundles", directory / "files" / "AssetBundles"):
-        if any((root / d).is_dir() for d in ("painting", "live2d", "spinepainting", *dynamic_assets.IMAGE_DIRS["background"], "updatebg")):
+        if (any((root / d).is_dir()
+                for d in ("painting", "live2d", "spinepainting", *dynamic_assets.IMAGE_DIRS["background"], "updatebg"))
+                or any((root / "clutter" / name).is_file() for name in dynamic_assets.LOGIN_IMAGES)):
             return root
     raise ValueError(f"请选择包含立绘资源的 AssetBundles 根目录。{IMPORT_EXAMPLE}")
 
 
+def catalog(root, asset_kind="painting"):
+    """Return the selectable resources for one mode, including empty catalogs."""
+    if asset_kind == "painting":
+        return tuple(engine.find_paintings(str(root / "painting")))
+    return dynamic_assets.catalog(root, asset_kind)
+
+
 def choose(root, only=None, limit=None, asset_kind="painting"):
-    names = engine.find_paintings(str(root / "painting"))
-    if asset_kind != "painting":
-        names = dynamic_assets.catalog(root, asset_kind)
+    names = catalog(root, asset_kind)
     if only is not None:
         wanted = {name.strip().casefold() for name in only if name.strip()}
         names = [name for name in names if name.casefold() in wanted]
         missing = wanted.difference(n.casefold() for n in names)
         if missing:
-            raise ValueError("找不到指定立绘：" + "、".join(sorted(missing)))
+            raise ValueError("找不到指定资源：" + "、".join(sorted(missing)))
     if not names or (limit is not None and limit < 1):
-        raise ValueError("没有可处理的立绘。")
+        raise ValueError("没有可处理的资源。")
     return tuple(names[:limit])
 
 
@@ -55,7 +63,6 @@ class Job:
     align: bool = True
     report_name: str = "素材检查报告.txt"
     asset_kind: str = "painting"
-    hide_hx: bool = False
 
 
 @dataclass(frozen=True)
@@ -64,6 +71,7 @@ class Result:
     status: str
     stage: str
     detail: str = ""
+    paths: tuple[Path, ...] = ()
 
     def __str__(self):
         return " · ".join(filter(None, (self.name, self.status, self.stage, self.detail)))
@@ -114,12 +122,13 @@ def output_lock(target):
 
 
 def publish(stage, target, name, *, flat_images=False):
-    """Replace only files owned by this exporter; undo replacements on write errors."""
+    """Publish managed output files and return their paths after a successful commit."""
     if target.is_symlink() or getattr(target, "is_junction", lambda: False)():
         raise ValueError("输出子目录是链接，请选择普通文件夹。")
+    source_files = sorted(stage.iterdir(), key=lambda path: path.name.casefold())
     if not target.exists():
         stage.rename(target)
-        return
+        return tuple(target / path.name for path in source_files)
     if flat_images:
         managed = re.compile(re.escape(name.replace("~", "~~")) + r"(?:~(?:[2-9]|[1-9][0-9]+))?\.png")
     else:
@@ -134,7 +143,7 @@ def publish(stage, target, name, *, flat_images=False):
                 raise ValueError(f"同名输出不是文件：{p}")
             p.rename(backup / p.name)
             moved.append(p)
-        for p in stage.iterdir():
+        for p in source_files:
             dest = target / p.name
             p.rename(dest)
             new.append(dest)
@@ -144,6 +153,7 @@ def publish(stage, target, name, *, flat_images=False):
         for dest in reversed(moved):
             (backup / dest.name).rename(dest)
         raise
+    return tuple(new)
 
 
 def process(job, name, stage, folder):
@@ -205,6 +215,7 @@ def execute(job, notify=lambda event: None, stopped=lambda: False):
         engine._AB_CACHE.clear()
         phase = "准备"
         notes = []
+        paths = ()
         def stage(label):
             nonlocal phase
             if stopped():
@@ -214,6 +225,8 @@ def execute(job, notify=lambda event: None, stopped=lambda: False):
         try:
             stage("准备")
             safe_name(name)
+            if is_censored_variant(name):
+                raise ValueError("该资源不在支持的导出范围内。")
             output.mkdir(parents=True, exist_ok=True)
             if job.check:
                 issues = process(job, name, stage, None)
@@ -229,18 +242,21 @@ def execute(job, notify=lambda event: None, stopped=lambda: False):
                     stage("提交文件")
                     with output_lock(output / name):
                         if job.asset_kind == "painting":
-                            publish(folder, output / name, name)
+                            target = output / name
+                            publish(folder, target, name)
+                            paths = (target,)
                         elif job.asset_kind in dynamic_assets.IMAGE_DIRS:
-                            publish(folder, output, name, flat_images=True)
+                            paths = publish(folder, output, name, flat_images=True)
                         else:
                             target = output / name
                             suffix = 1
-                            while target.exists():
+                            while os.path.lexists(target):
                                 suffix += 1
                                 target = output / f"{name} ({suffix})"
                             folder.rename(target)
+                            paths = (target,)
             status = "部分完成" if issues else ("已导出（有说明）" if notes else "成功")
-            result = Result(name, status, phase, "\n".join(issues + notes))
+            result = Result(name, status, phase, "\n".join(issues + notes), paths)
         except Cancelled:
             for pending in job.names[index:]:
                 result = Result(pending, "取消", phase if pending == name else "尚未开始")
@@ -255,13 +271,15 @@ def execute(job, notify=lambda event: None, stopped=lambda: False):
             gc.collect()
         results.append(result)
         notify(Event("result", index + 1, name, result.stage, result))
-    if job.check and not stopped():
+    if job.check and not stopped() and all(result.status != "取消" for result in results):
         text = "\n".join(map(str, results)) + "\n"
+        report = output / safe_name(job.report_name)
         with NamedTemporaryFile(dir=output, mode="w", encoding="utf-8-sig", delete=False) as tmp:
             path = Path(tmp.name)
         try:
             path.write_text(text, encoding="utf-8-sig")
-            os.replace(path, output / safe_name(job.report_name))
+            os.replace(path, report)
         finally:
             path.unlink(missing_ok=True)
+        results = [replace(result, paths=(report,)) for result in results]
     return results

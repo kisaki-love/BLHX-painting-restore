@@ -22,6 +22,7 @@ class Transactions(unittest.TestCase):
             with patch("painting_restore.tasks.process", side_effect=work):
                 results=execute(job,stopped=lambda: bool(cancel))
             self.assertEqual([r.status for r in results],["取消","取消"])
+            self.assertEqual([r.paths for r in results], [(), ()])
             self.assertEqual((old/"ship.png").read_bytes(),b"previous")
             self.assertEqual(list(out.iterdir()),[old])
 
@@ -52,3 +53,73 @@ class Transactions(unittest.TestCase):
             self.assertEqual([r.status for r in execute(job)],["失败","失败"])
             with self.assertRaises(ValueError):
                 execute(Job(job.root,dest,()))
+
+    def test_dynamic_partial_result_reports_actual_suffixed_directory(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            destination = root / "out" / "live2d"
+            previous = destination / "ship"
+            previous.mkdir(parents=True)
+            (destination / "ship (2)").write_bytes(b"unrelated")
+            (previous / "manifest.json").write_bytes(b"previous")
+
+            def export(job, name, stage, staging, notes):
+                (staging / "manifest.json").write_bytes(b"partial")
+                return ["缺少动作"]
+
+            events = []
+            job = Job(root / "resources", root / "out", ("ship",), asset_kind="live2d")
+            with patch("painting_restore.tasks.dynamic_assets.export_assets", side_effect=export):
+                result, = execute(job, notify=events.append)
+            expected = destination / "ship (3)"
+            self.assertEqual(result.status, "部分完成")
+            self.assertEqual(result.paths, (expected,))
+            self.assertEqual(events[-1].result.paths, result.paths)
+            self.assertEqual((expected / "manifest.json").read_bytes(), b"partial")
+            self.assertEqual((previous / "manifest.json").read_bytes(), b"previous")
+
+    def test_flat_result_reports_only_files_published_this_run(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            destination = root / "out"
+            destination.mkdir()
+            stale = destination / "bg__intro~3.png"
+            unrelated = destination / "bg__other.png"
+            stale.touch()
+            unrelated.touch()
+            published = ("bg__intro.png", "bg__intro~2.png")
+
+            def export(job, name, stage, staging, notes):
+                for filename in reversed(published):
+                    (staging / filename).touch()
+                return []
+
+            job = Job(root / "resources", destination, ("bg__intro",), asset_kind="background")
+            with patch("painting_restore.tasks.dynamic_assets.export_assets", side_effect=export):
+                result, = execute(job)
+            self.assertEqual(result.paths, tuple(destination / name for name in published))
+            self.assertTrue(all(path.is_file() for path in result.paths))
+            self.assertFalse(stale.exists())
+            self.assertTrue(unrelated.exists())
+
+    def test_static_result_and_check_report_point_to_published_outputs(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            out = root / "out"
+
+            def process(job, name, stage, staging):
+                if staging:
+                    (staging / f"{name}.png").touch()
+                return []
+
+            events = []
+            check_job = Job(root / "resources", out, ("ship",), check=True, report_name="重试.txt")
+            with patch("painting_restore.tasks.process", side_effect=process):
+                exported, = execute(Job(check_job.root, out, check_job.names))
+                checked, = execute(check_job, notify=events.append)
+
+            self.assertEqual(exported.paths, (out / "ship",))
+            report = out / "重试.txt"
+            self.assertEqual(checked.paths, (report,))
+            self.assertEqual(events[-1].result.paths, ())
+            self.assertEqual(report.read_text(encoding="utf-8-sig"), str(checked) + "\n")
