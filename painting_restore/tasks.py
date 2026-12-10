@@ -15,6 +15,7 @@ import re
 from . import dynamic_assets
 from . import rendering as engine
 from .asset_scope import is_censored_variant
+from .bundle_source import bundle_directory_exists, bundle_exists
 
 
 IMPORT_EXAMPLE = "目录示例：com.bilibili.azurlane / files / AssetBundles"
@@ -24,10 +25,15 @@ def locate(folder):
     if not str(folder).strip():
         raise ValueError("请选择游戏包根目录、files 或 AssetBundles。")
     directory = Path(folder).expanduser().resolve()
-    for root in (directory, directory / "AssetBundles", directory / "files" / "AssetBundles"):
-        if (any((root / d).is_dir()
-                for d in ("painting", "live2d", "spinepainting", *dynamic_assets.IMAGE_DIRS["background"], "updatebg"))
+    roots = directory, directory / "AssetBundles", directory / "files" / "AssetBundles"
+    categories = "painting", "live2d", "spinepainting", *dynamic_assets.IMAGE_DIRS["background"], "updatebg"
+    for root in roots:
+        if (any((root / d).is_dir() for d in categories)
                 or any((root / "clutter" / name).is_file() for name in dynamic_assets.LOGIN_IMAGES)):
+            return root
+    for root in roots:
+        if (any(bundle_directory_exists(root / d) for d in categories)
+                or any(bundle_exists(root / "clutter" / name) for name in dynamic_assets.LOGIN_IMAGES)):
             return root
     raise ValueError(f"请选择包含立绘资源的 AssetBundles 根目录。{IMPORT_EXAMPLE}")
 

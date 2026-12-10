@@ -230,7 +230,7 @@ class Window(QWidget):
         self.source_browse = button("更换目录…", self.browse_source, "quiet")
         self.source_scan = button("识别", self.scan, "quiet")
         guide = button("目录指南", self.show_source_guide, "quiet")
-        guide.setToolTip("查看游戏资源路径示例和导入方法")
+        guide.setToolTip("查看原始 APK 的放置位置和资源目录的导入方法")
         layout.addWidget(self.source_browse)
         layout.addWidget(self.source_scan)
         layout.addWidget(guide)
@@ -241,27 +241,31 @@ class Window(QWidget):
     def show_source_guide(self):
         dialog = QDialog(self)
         dialog.setWindowTitle("资源目录指南")
-        dialog.setMinimumWidth(470)
+        dialog.setMinimumWidth(510)
         layout = QVBoxLayout(dialog)
         layout.setContentsMargins(18, 16, 18, 14)
         layout.setSpacing(8)
 
-        layout.addWidget(label("选择哪个目录", "sectionHeading"))
-        layout.addWidget(label("先在游戏内完成资源下载，再把资源复制到电脑并保留原有目录结构。"
-                               "下方三层选任意一层，工具都会定位到 AssetBundles。"))
+        layout.addWidget(label("缩略图需要原始 APK", "sectionHeading"))
+        layout.addWidget(label("新版游戏包的部分船坞图和方形头像只存在于 APK 中。"
+                               "复制包体时，请一并保留同渠道的原始 APK。工具会优先读取已下载的同名原图。"))
+        layout.addWidget(label("APK 放在哪里", "sectionHeading"))
+        layout.addWidget(label("在游戏包根目录下新建「安装包」，把原始 .apk 文件复制进去。"))
         paths = QPlainTextEdit()
-        paths.setAccessibleName("三种可选的资源路径示例")
+        paths.setAccessibleName("游戏资源和 APK 的放置示例")
         paths.setReadOnly(True)
         paths.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
         paths.setPlainText(r"D:\游戏资源\com.bilibili.azurlane" "\n"
-                           r"D:\游戏资源\com.bilibili.azurlane\files" "\n"
-                           r"D:\游戏资源\com.bilibili.azurlane\files\AssetBundles")
+                           r"  files\AssetBundles" "\n"
+                           r"  安装包\base.apk")
         paths.setFixedHeight(paths.fontMetrics().lineSpacing() * 3 + 25)
         layout.addWidget(paths)
+        layout.addWidget(label("也可把 APK 直接放在游戏包根目录，与 files 同级。保留原始 .apk 文件即可。"))
 
-        layout.addWidget(label("如何导入", "sectionHeading"))
-        layout.addWidget(label("点击「更换目录…」选择文件夹，或直接把文件夹拖进工作台。"
-                               "也可以粘贴完整路径，再按 Enter 或点击「识别」。"))
+        layout.addWidget(label("选择识别目录", "sectionHeading"))
+        layout.addWidget(label("点击「更换目录…」，选择示例中的游戏包根目录。也可选择同一包里的 files 或 AssetBundles。"
+                               "支持拖入文件夹，或粘贴目录路径后按 Enter。"))
+        layout.addWidget(label("已导入包体后补放 APK，点击顶部「识别」刷新缩略图。"))
         layout.addWidget(label("找不到资源时", "sectionHeading"))
         layout.addWidget(label("如果选到了 painting、live2d 或 loadingbg 等子目录，"
                                "请返回上一级选 AssetBundles。渠道服和国际服的包名可能不同，"
@@ -373,6 +377,9 @@ class Window(QWidget):
         self.image_mode.button(0).setChecked(True)
         self.image_mode.idClicked.connect(lambda _: self.request_preview())
         layout.addLayout(image_controls)
+        self.thumbnail_guide = button("缩略图与 APK 放置说明", self.show_source_guide, "quiet")
+        self.thumbnail_guide.hide()
+        layout.addWidget(self.thumbnail_guide, 0, Qt.AlignmentFlag.AlignLeft)
         self.asset_title = label(role="assetHeading")
         self.asset_title.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         layout.addWidget(self.asset_title)
@@ -567,6 +574,8 @@ class Window(QWidget):
         for choice in self.image_mode.buttons():
             choice.setVisible(bool(name) and not is_scene)
         self.image_source.clear()
+        self.image_source.setToolTip("")
+        self.thumbnail_guide.hide()
         if not self.root or not name:
             self.picture.show_message("选择资源后查看原图")
             return
@@ -577,7 +586,9 @@ class Window(QWidget):
             if generation != self.preview_generation or self.close_pending:
                 return
             if image.isNull():
-                self.picture.show_message("包体没有提供可用的预览图")
+                self.picture.show_message("包体没有提供可用的预览图" if is_scene else
+                                          "未找到原图\n部分缩略图需要原始 APK")
+                self.thumbnail_guide.setVisible(not is_scene)
                 return
             bundle, _, original = source.partition("/")
             if is_scene:
@@ -707,8 +718,8 @@ class Window(QWidget):
             return
         root, catalogs = worker.value
         old_default = str(self.root.parent / "还原输出") if self.root else ""
+        self.thumbnails.reset()
         if self.root != root:
-            self.thumbnails.reset()
             self.selections = {kind: Selection() for kind in CATEGORIES}
         else:
             for kind, names in catalogs.items():

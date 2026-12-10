@@ -1,5 +1,6 @@
 """Extract the Spine assets referenced by the selected Unity prefab."""
 
+from collections import Counter, defaultdict
 from functools import lru_cache
 import json
 import ntpath
@@ -8,6 +9,7 @@ import re
 
 from . import rendering
 from .asset_scope import is_censored_path, is_censored_variant
+from .bundle_source import bundle_exists, bundle_stamp
 
 
 _VERSION = re.compile(r"\d+\.\d+(?:\.\d+)?(?:-[0-9A-Za-z.-]+)?\Z")
@@ -21,8 +23,8 @@ _TRANSFORM_FIELDS = {
 
 
 @lru_cache(maxsize=4)
-def _game_dependencies(path, modified, size):
-    # The stat values invalidate the cache when the game's manifest is replaced.
+def _game_dependencies(path, _stamp):
+    # The backing file or archive stamp invalidates a replaced game's manifest.
     _, objects = rendering._load_ab(str(path))
     for obj in objects.values():
         if obj.type.name == "MonoBehaviour" and obj.peek_name() == "dependencies":
@@ -66,8 +68,7 @@ class _BundleReferences:
         if self.dependencies is None:
             manifest = self.root / "dependencies"
             try:
-                stat = manifest.stat()
-                self.dependencies = _game_dependencies(manifest, stat.st_mtime_ns, stat.st_size)
+                self.dependencies = _game_dependencies(manifest, bundle_stamp(manifest))
             except Exception:
                 self.dependencies = {}
         for entry in self.dependencies.get(self.sources[_key(owner)], ()):
@@ -88,7 +89,7 @@ class _BundleReferences:
         if key not in self.objects and file_id and path_id:
             for candidates in (self.companions, self.dependency_paths(owner)):
                 for path in candidates:
-                    if path in self.loaded or not path.is_file():
+                    if path in self.loaded or not bundle_exists(path):
                         continue
                     try:
                         self.load(path)
@@ -261,8 +262,30 @@ class _ExportFiles:
         return dimensions
 
 
+def _local_game_object(obj, row):
+    pointer = row.get("m_GameObject", {})
+    if pointer.get("m_PathID") and not pointer.get("m_FileID"):
+        return _key(obj)[0], pointer["m_PathID"]
+    return None
+
+
+def _script_class(references, obj, row):
+    pointer = row.get("m_Script", {})
+    if not pointer.get("m_PathID"):
+        return None
+    try:
+        script = references.resolve(obj, pointer)
+        if script.type.name == "MonoScript":
+            return script.read_typetree().get("m_ClassName")
+    except Exception:
+        # Unavailable script metadata cannot establish the component's role.
+        return None
+    return None
+
+
 def _prefab_parts(references):
     transforms, siblings, behaviors, game_objects, standalone = {}, {}, [], {}, []
+    split_animations = defaultdict(list)
     for obj in references.primary_objects:
         kind = obj.type.name
         if kind not in ("GameObject", "MonoBehaviour", "RectTransform", "Transform"):
@@ -279,11 +302,16 @@ def _prefab_parts(references):
                 behaviors.append((obj, row))
             elif row.get("skeletonJSON") and row.get("atlasAssets"):
                 standalone.append((obj, None))
+            elif "animationName" in row and row.get("m_Enabled", True):
+                owner = _local_game_object(obj, row)
+                if owner is not None and _script_class(references, obj, row) == "SkeletonAnimation":
+                    split_animations[owner].append(row)
         else:
             transforms[obj.path_id] = row
             siblings.update((child["m_PathID"], index) for index, child in enumerate(row.get("m_Children", ())))
     by_game_object = {row["m_GameObject"]["m_PathID"]: transform_id
                       for transform_id, row in transforms.items()}
+    renderers_by_owner = Counter(_local_game_object(obj, row) for obj, row in behaviors)
     parts = []
     for obj, row in behaviors:
         game_object_id = row["m_GameObject"]["m_PathID"]
@@ -300,10 +328,20 @@ def _prefab_parts(references):
                                  if key in transform}})
             transform_id = transform.get("m_Father", {}).get("m_PathID")
         hierarchy.reverse()
+        playback = row
+        starting_animation = row.get("startingAnimation", row.get("_animationName"))
+        if "startingAnimation" not in row and "_animationName" not in row and row.get("m_Enabled", True):
+            # Spine 4.3 separates rendering and animation into components on the same GameObject.
+            owner = _local_game_object(obj, row)
+            animations = split_animations.get(owner, ())
+            if (len(animations) == 1 and renderers_by_owner[owner] == 1
+                    and _script_class(references, obj, row) in {"SkeletonGraphic", "SkeletonRenderer"}):
+                playback = animations[0]
+                starting_animation = playback["animationName"]
         info = {"name": name, "transforms": hierarchy, "initial_skin": row.get("initialSkinName"),
-                "starting_animation": row.get("startingAnimation", row.get("_animationName")),
-                "starting_loop": bool(row.get("startingLoop", row.get("loop", False))),
-                "time_scale": row.get("timeScale"), "flip_x": bool(row.get("initialFlipX")),
+                "starting_animation": starting_animation,
+                "starting_loop": bool(playback.get("startingLoop", playback.get("loop", False))),
+                "time_scale": playback.get("timeScale"), "flip_x": bool(row.get("initialFlipX")),
                 "flip_y": bool(row.get("initialFlipY"))}
         parts.append((obj, row, info))
     if not parts:

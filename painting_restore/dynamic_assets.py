@@ -5,6 +5,7 @@ import re
 
 from . import cubism_motion, live2d_metadata, rendering
 from .asset_scope import is_censored_path, is_censored_variant
+from .bundle_source import bundle_exists, bundle_names
 
 SOURCES = {"spine": "spinepainting", "live2d": "live2d", "background": "background", "startup": "startup"}
 IMAGE_DIRS = {"background": ("bg", "loadingbg", "newloading", "gallerypic", "mangapic", "storymap"),
@@ -38,13 +39,8 @@ def image_entry(kind, directory, bundle):
 
 
 def image_catalog(root, kind):
-    names = []
-    for directory in IMAGE_DIRS[kind]:
-        source = root / directory
-        if source.is_dir():
-            names.extend(f"{directory}__{path.name}" for path in source.iterdir()
-                         if path.is_file() and image_entry(kind, directory, path.name))
-    return tuple(sorted(names))
+    return tuple(sorted(f"{directory}__{name}" for directory in IMAGE_DIRS[kind]
+                        for name in bundle_names(root / directory) if image_entry(kind, directory, name)))
 
 
 def background_images(root, directory, bundle):
@@ -106,12 +102,9 @@ def export_background(job, name, stage, folder):
 def catalog(root, kind):
     if kind in IMAGE_DIRS:
         return image_catalog(root, kind)
-    directory = root / SOURCES[kind]
-    if not directory.is_dir():
-        return ()
-    return tuple(sorted(f.name for f in directory.iterdir()
-                        if f.is_file() and not f.name.casefold().endswith(("_res", ".manifest"))
-                        and not is_censored_variant(f.name)))
+    return tuple(sorted(name for name in bundle_names(root / SOURCES[kind])
+                        if not name.casefold().endswith(("_res", ".manifest"))
+                        and not is_censored_variant(name)))
 
 
 def asset_filename(name):
@@ -140,7 +133,7 @@ def export_assets(job, name, stage, folder, notes=None):
     directory = job.root / SOURCES[kind]
     bundles = [directory / name]
     for extra in (directory / (name + "_res"), job.root / "live2dmask" / name):
-        if extra.is_file():
+        if bundle_exists(extra):
             bundles.append(extra)
     files, problems = [], []
     textures, mocs, physics, poses, expressions = {}, [], [], [], []

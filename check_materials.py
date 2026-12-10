@@ -23,6 +23,7 @@ from pathlib import Path
 
 import UnityPy
 
+from painting_restore.bundle_source import bundle_directory_exists
 from painting_restore.tasks import Job, choose, execute, locate
 
 UnityPy.config.FALLBACK_UNITY_VERSION = "2022.3.0"
@@ -31,8 +32,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SAVED = os.path.join(HERE, "素材路径.txt")
 
 
-def _valid(p):
-    return bool(p) and os.path.isdir(os.path.join(p, "painting"))
+def _painting_root(path):
+    try:
+        root = locate(path)
+    except (OSError, ValueError):
+        return None
+    return root if bundle_directory_exists(root / "painting") else None
 
 
 def resolve_bundles(explicit):
@@ -42,7 +47,7 @@ def resolve_bundles(explicit):
     if os.path.isfile(SAVED):
         try:
             p = open(SAVED, encoding="utf-8").read().strip()
-            if _valid(p):
+            if _painting_root(p) is not None:
                 print("沿用上次的素材目录: %s" % p)
                 return p
         except OSError:
@@ -52,12 +57,12 @@ def resolve_bundles(explicit):
     for d in "CDEFGHIJ":
         cands += [d + ":\\AssetBundles", d + ":\\包\\AssetBundles"]
     for cand in cands:
-        if _valid(cand):
+        if _painting_root(cand) is not None:
             print("自动找到素材目录: %s" % cand)
             return cand
     # 交互式问一次
     print("没找到 AssetBundles 根目录。")
-    print("请输入它的完整路径（就是包含 painting 子文件夹的那一层），直接回车放弃：")
+    print("请输入游戏包根目录、files 或 AssetBundles 的完整路径，直接回车放弃：")
     try:
         p = input("> ").strip().strip('"').strip("'")
     except EOFError:
@@ -74,8 +79,9 @@ def main():
     a = ap.parse_args()
 
     b = resolve_bundles(a.bundles)
-    if not _valid(b):
-        print("[错误] 这不是有效的 AssetBundles 根目录（里面要有 painting 文件夹）: %r" % b)
+    root = _painting_root(b)
+    if root is None:
+        print("[错误] 所选目录未找到立绘资源: %r" % b)
         print('       例: --bundles "H:\\<你的目录>\\AssetBundles"')
         return 1
 
@@ -87,7 +93,6 @@ def main():
 
     only = [s.strip() for s in a.only.split(",")] if a.only else None
     out_txt = a.out or os.path.join(HERE, "素材缺失清单.txt")
-    root = locate(b)
     report = Path(out_txt).resolve()
     results = execute(Job(root, report.parent, choose(root, only, a.jobs),
                           check=True, report_name=report.name))

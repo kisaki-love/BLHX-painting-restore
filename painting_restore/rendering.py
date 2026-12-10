@@ -48,6 +48,7 @@ import warnings
 
 from . import __version__ as VERSION
 from .asset_scope import is_censored_variant
+from .bundle_source import bundle_exists, bundle_input, bundle_names
 
 try:
     import numpy as np
@@ -220,7 +221,7 @@ def _load_ab(path: str):
     UnityPy = _unitypy()
     with warnings.catch_warnings():          # 屏蔽 UnityVersionFallbackWarning 刷屏
         warnings.simplefilter("ignore")
-        env = UnityPy.load(path)
+        env = UnityPy.load(bundle_input(path))
     objs = {o.path_id: o for o in env.objects}
     return env, objs
 
@@ -403,17 +404,14 @@ def _tex_paths(painting_dir, base):
     if is_censored_variant(base):
         return []
     p = os.path.join(painting_dir, base + "_tex")
-    if os.path.isfile(p):
+    if bundle_exists(p):
         return [p]
     res = []
     low = base.lower()
-    try:
-        for f in sorted(os.listdir(painting_dir)):
-            fl = f.lower()
-            if fl.endswith("_tex") and fl.startswith(low + "_") and not is_censored_variant(fl):
-                res.append(os.path.join(painting_dir, f))
-    except OSError:
-        pass
+    for f in bundle_names(painting_dir):
+        fl = f.lower()
+        if fl.endswith("_tex") and fl.startswith(low + "_") and not is_censored_variant(fl):
+            res.append(os.path.join(painting_dir, f))
     return res
 
 
@@ -437,19 +435,16 @@ def _typo_tex_path(painting_dir, layer_name, sprite_pid):
     并且包里确实含该图层的 Sprite, 才认 —— 不通过就不猜。
     """
     want = "".join(sorted(layer_name.lower()))
-    try:
-        for f in sorted(os.listdir(painting_dir)):
-            fl = f.lower()
-            if not fl.endswith("_tex") or is_censored_variant(fl):
-                continue
-            stem = fl[:-4]
-            if len(stem) != len(want) or "".join(sorted(stem)) != want:
-                continue
-            p = os.path.join(painting_dir, f)
-            if _has_sprite(p, sprite_pid):
-                return p
-    except OSError:
-        pass
+    for f in bundle_names(painting_dir):
+        fl = f.lower()
+        if not fl.endswith("_tex") or is_censored_variant(fl):
+            continue
+        stem = fl[:-4]
+        if len(stem) != len(want) or "".join(sorted(stem)) != want:
+            continue
+        p = os.path.join(painting_dir, f)
+        if _has_sprite(p, sprite_pid):
+            return p
     return None
 
 
@@ -471,20 +466,17 @@ def load_layer_assets(painting_dir: str, layer_name: str, prefab_name: str,
     ab = None
     for c in cands:
         p = os.path.join(painting_dir, c + "_tex")
-        if os.path.isfile(p):
+        if bundle_exists(p):
             ab = p
             break
     if ab is None:
         # 模糊匹配: 目录里以 <layer>_ 开头或以 <layer>_tex 结尾的
         low = layer_name.lower()
-        try:
-            for f in sorted(os.listdir(painting_dir)):
-                fl = f.lower()
-                if fl.endswith("_tex") and fl.startswith(low + "_") and not is_censored_variant(fl):
-                    ab = os.path.join(painting_dir, f)
-                    break
-        except OSError:
-            pass
+        for f in bundle_names(painting_dir):
+            fl = f.lower()
+            if fl.endswith("_tex") and fl.startswith(low + "_") and not is_censored_variant(fl):
+                ab = os.path.join(painting_dir, f)
+                break
     if ab is None and sprite_pid:
         # 变体复用基础立绘的贴图包 -> 必须用 Sprite PathID 确认是同一个资源
         for base in _cand_bases(layer_name, prefab_name):
@@ -773,7 +765,7 @@ def load_face_pack(face_dir: str, name: str):
     """
     ab = os.path.join(face_dir, name)
     out, pid2img = {}, {}
-    if is_censored_variant(name) or not os.path.isfile(ab):
+    if is_censored_variant(name) or not bundle_exists(ab):
         return out, pid2img
     try:
         env, objs = _load_ab(ab)
@@ -839,7 +831,7 @@ def pick_default_face(pf: "PaintingPrefab", faces: dict, pid2img: dict,
         if face_dir and name:
             for base in _cand_bases(name, name):
                 p = os.path.join(face_dir, base)
-                if os.path.isfile(p):
+                if bundle_exists(p):
                     _, m2 = load_face_pack(face_dir, base)
                     if pid in m2:
                         log(f"    默认表情借用 {base} 的表情包")
@@ -900,19 +892,16 @@ def find_paintings(painting_dir: str):
     规则: 若 X 去掉一个结构后缀(_n/_rw/_front/_bjx/_dec/_group) 后得到的名字也是
     一个配置包, 说明 X 只是某立绘的一层/变体, 跳过。
     """
-    try:
-        entries = os.listdir(painting_dir)
-    except OSError:
-        return []
+    entries = bundle_names(painting_dir)
     files = set(entries)
     names = []
     for f in entries:
-        if f.casefold().endswith("_tex") or is_censored_variant(f) or not os.path.isfile(os.path.join(painting_dir, f)):
+        if f.casefold().endswith("_tex") or is_censored_variant(f):
             continue
         if SUB_SUFFIX.search(f) and SUB_SUFFIX.sub("", f) in files:
             continue
         names.append(f)
-    return sorted(names)
+    return names
 
 
 def is_prefab(ab_path: str) -> bool:

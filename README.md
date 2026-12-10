@@ -2,7 +2,7 @@
 
 从本地《碧蓝航线》资源还原静态立绘和表情差分，导出 Spine、Live2D、过场背景和静态登录图。提供中文 Windows x64 便携版，自带运行环境，可直接解压使用。
 
-**[下载 v2.3.2 Windows x64 便携包](https://github.com/kisaki-love/BLHX-painting-restore/releases/download/v2.3.2/PaintingRestore-v2.3.2-windows-x64.zip)** · [本版更新](https://github.com/kisaki-love/BLHX-painting-restore/releases/tag/v2.3.2) · [历史版本](https://github.com/kisaki-love/BLHX-painting-restore/releases) · [English](#english)
+**[下载 v2.3.4 Windows x64 便携包](https://github.com/kisaki-love/BLHX-painting-restore/releases/download/v2.3.4/PaintingRestore-v2.3.4-windows-x64.zip)** · [本版更新](https://github.com/kisaki-love/BLHX-painting-restore/releases/tag/v2.3.4) · [历史版本](https://github.com/kisaki-love/BLHX-painting-restore/releases) · [English](#english)
 
 ## 三步开始
 
@@ -22,7 +22,23 @@
 | **过场与剧情** | 剧情场景、剧情地图底图、画廊原图、可作为加载图的一格漫画及加载贴图。 |
 | **启动与登录** | 静态登录背景、游戏标志及包体内可用的更新背景。 |
 
-搜索和勾选按资源类型保留。详情优先显示游戏自带的船坞图，缺失时使用方形头像。资源列表按原版筛选，导出范围以本地包体为准。
+搜索和勾选按资源类型保留。资源列表按原版筛选，导出范围以本地包体为准。
+
+## 缩略图与原始 APK
+
+角色列表的缩略图来自游戏的方形头像（`squareicon`）。右侧详情优先用船坞图（`shipyardicon`），缺失时使用方形头像。过场、剧情和登录图的预览直接读取对应的图片资源。
+
+部分头像、船坞图和其他素材存放在原始 APK 中。从 v2.3.3 起，工具优先读取 `files/AssetBundles` 中已下载的文件，再从同一游戏包的 APK 补读缺少的素材。把原始 APK 保持原样放好即可，无需解压或安装。
+
+```text
+游戏包根目录/
+├─ files/
+│  └─ AssetBundles/
+└─ 安装包/
+   └─ base.apk
+```
+
+`base.apk` 也可以直接放在游戏包根目录。放好后，点击「更换目录…」选择游戏包根目录，或在已导入的目录上点击「识别」重新扫描。v2.3.4 的「目录指南」也提供这一示例。
 
 ## 怎样查看结果
 
@@ -58,4 +74,4 @@ python -m unittest discover -s tests
 
 ## English
 
-**Azur Lane Painting Restore** reconstructs static paintings and expressions from local game files and exports Spine, Live2D, story and loading assets, and static login images. The Windows x64 ZIP includes a Simplified Chinese desktop app and a CLI. Extract the whole ZIP, launch `PaintingRestore.exe`, and choose the package folder, `files`, or `AssetBundles`. [Download v2.3.2](https://github.com/kisaki-love/BLHX-painting-restore/releases/tag/v2.3.2)
+**Azur Lane Painting Restore** reconstructs static paintings and expressions from local game files and exports Spine, Live2D, story and loading assets, and static login images. The Windows x64 ZIP includes a Simplified Chinese desktop app and a CLI. Extract the whole ZIP, launch `PaintingRestore.exe`, and choose the package folder, `files`, or `AssetBundles`. The app can also read built-in assets from an intact `base.apk` in the package folder or its `安装包` subfolder. [Download v2.3.4](https://github.com/kisaki-love/BLHX-painting-restore/releases/tag/v2.3.4)

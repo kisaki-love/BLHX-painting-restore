@@ -11,6 +11,7 @@ from PySide6.QtGui import QColor, QIcon, QImage, QPixmap
 
 from . import rendering
 from .asset_scope import is_censored_variant
+from .bundle_source import bundle_exists
 from .dynamic_assets import IMAGE_DIRS, background_images
 
 
@@ -68,7 +69,7 @@ def _read_preview(root, name, mode):
         for candidate in names:
             relative = f"{directory}/{candidate}"
             path = root / relative
-            if path.is_file():
+            if bundle_exists(path):
                 try:
                     source = _icon_asset(path, candidate)
                     if source is not None:
@@ -115,7 +116,7 @@ class Thumbnails(QObject):
             self._cache.move_to_end(key)
             self._deliver.emit(self._generation, callback, self._cache[key])
             return
-        if key == self._running:
+        if (key, self._generation) == self._running:
             callbacks = self._running_callbacks
         else:
             if key not in self._waiting and len(self._waiting) >= _QUEUED_LIMIT:
@@ -132,8 +133,8 @@ class Thumbnails(QObject):
     def _start_next(self):
         if self._running is not None or not self._waiting:
             return
-        self._running, self._running_callbacks = self._waiting.popitem(last=False)
-        key = self._running
+        key, self._running_callbacks = self._waiting.popitem(last=False)
+        self._running = key, self._generation
         future = self._pool.submit(_read_preview, *key)
         future.add_done_callback(lambda done: self._post_result(key, done))
 
@@ -148,6 +149,12 @@ class Thumbnails(QObject):
     def _decoded(self, key, future):
         if self._closed:
             return
+        _, generation = self._running
+        callbacks = self._running_callbacks
+        self._running, self._running_callbacks = None, []
+        if generation != self._generation:
+            self._start_next()
+            return
         try:
             result = future.result()
         except Exception:
@@ -157,10 +164,8 @@ class Thumbnails(QObject):
         while len(self._cache) > _CACHE_LIMIT or self._cache_size > _CACHE_BYTES:
             _, removed = self._cache.popitem(last=False)
             self._cache_size -= removed[0].sizeInBytes()
-        callbacks = self._running_callbacks
-        self._running, self._running_callbacks = None, []
         for callback in callbacks:
-            self._deliver.emit(self._generation, callback, result)
+            self._deliver.emit(generation, callback, result)
         self._start_next()
 
     def _notify(self, generation, callback, result):
@@ -169,8 +174,10 @@ class Thumbnails(QObject):
             callback(QImage(image), source)
 
     def reset(self):
-        """Forget stale work after the UI replaces its visible items or changes source."""
+        """Forget cached images and pending callbacks after rescanning the source."""
         self._generation += 1
+        self._cache.clear()
+        self._cache_size = 0
         self._waiting.clear()
         self._running_callbacks.clear()
 
@@ -178,5 +185,4 @@ class Thumbnails(QObject):
         if not self._closed:
             self._closed = True
             self.reset()
-            self._cache.clear()
             self._pool.shutdown(wait=False, cancel_futures=True)

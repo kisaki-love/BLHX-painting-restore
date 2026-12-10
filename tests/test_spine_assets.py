@@ -41,7 +41,7 @@ def atlas_material(texture_id, straight):
 
 
 class SpineExportTests(unittest.TestCase):
-    def export_fixture(self, root, by_manifest, page_size, page_name="page"):
+    def export_fixture(self, root, by_manifest, page_size, page_name="page", playback="legacy"):
         prefab_cab = SimpleNamespace(name="CAB-PREFAB", externals=[SimpleNamespace(path="archive:/CAB-RESOURCE")])
         resource_cab = SimpleNamespace(name="CAB-RESOURCE", externals=[])
         manifest_cab = SimpleNamespace(name="CAB-MANIFEST", externals=[])
@@ -86,6 +86,25 @@ class SpineExportTests(unittest.TestCase):
                                    {"m_Keys": [f"spinepainting/{name}"],
                                     "m_Values": [{"m_Dependencies": [dependency]}]})],
         }
+        if playback != "legacy":
+            data = data.replace(b"3.8.99", b"4.3.23")
+            packages[resource][1].value = data
+            del animation_settings["startingAnimation"], animation_settings["startingLoop"]
+            animation_settings["m_Script"] = pointer(30)
+            actor = {"m_GameObject": pointer(11), "m_Script": pointer(31, 1), "m_Enabled": 1,
+                     "animationName": "stand", "loop": 1, "timeScale": .75}
+            packages[resource].append(Object(resource_cab, 31, "MonoScript", tree={"m_ClassName": "SkeletonAnimation"}))
+            packages[prefab].extend([
+                Object(prefab_cab, 30, "MonoScript", tree={"m_ClassName": "SkeletonGraphic"}),
+                Object(prefab_cab, 31, "MonoScript", tree={"m_ClassName": "UnrelatedAnimation"}),
+                Object(prefab_cab, 32, "MonoBehaviour", tree=dict(actor, m_Script=pointer(31), animationName="unrelated")),
+                Object(prefab_cab, 33, "MonoBehaviour", tree=dict(actor, m_GameObject=pointer(10), animationName="root")),
+                Object(prefab_cab, 34, "MonoBehaviour", tree=dict(actor, m_Enabled=0, animationName="disabled")),
+            ])
+            if playback in ("split", "ambiguous"):
+                packages[prefab].append(Object(prefab_cab, 35, "MonoBehaviour", tree=actor))
+            if playback == "ambiguous":
+                packages[prefab].append(Object(prefab_cab, 36, "MonoBehaviour", tree=dict(actor, animationName="other")))
 
         def load(path):
             objects = packages[Path(path)]
@@ -126,6 +145,16 @@ class SpineExportTests(unittest.TestCase):
             output, issues, *_ = self.export_fixture(Path(directory), False, (2, 2), "page_hx2")
             self.assertIn("page_hx2.png", issues[0])
             self.assertFalse((output / "page_hx2.png").exists())
+
+    def test_reads_unambiguous_enabled_spine_43_animation_on_renderers_game_object(self):
+        for mode, expected in (("split", ("stand", True, .75)), ("disabled", (None, False, None)),
+                               ("ambiguous", (None, False, None))):
+            with self.subTest(mode=mode), TemporaryDirectory() as directory:
+                output, issues, *_ = self.export_fixture(Path(directory), False, (2, 2), playback=mode)
+                self.assertEqual(issues, [])
+                part, = json.loads((output / "parts.json").read_text(encoding="utf8"))["parts"]
+                self.assertEqual(part["spine_version"], "4.3.23")
+                self.assertEqual((part["starting_animation"], part["starting_loop"], part["time_scale"]), expected)
 
 
 if __name__ == "__main__":
