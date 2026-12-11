@@ -253,11 +253,17 @@ def convert(obj, bindings, clip=None):
     start,stop = m["m_StartTime"],m["m_StopTime"]
     fps = clip["m_SampleRate"]
     raw_bindings = clip["m_ClipBindingConstant"]["genericBindings"]
+    clip_data = m.get("m_Clip", {})
+    data = clip_data.get("data", clip_data)
     if not raw_bindings:
+        streamed = data.get("m_StreamedClip", {})
+        if (streamed.get("curveCount") or streamed.get("discreteCurveCount")
+                or data.get("m_DenseClip", {}).get("m_CurveCount") or data.get("m_ConstantClip", {}).get("data")
+                or any(value for field, value in clip.items() if field.endswith("Curves"))):
+            raise ValueError("源动作包含曲线但没有轨道绑定")
         return None, {"empty": 1}
     if not (math.isfinite(stop-start) and stop>start and fps>0):
         raise ValueError("动作时长或帧率无效")
-    data = m["m_Clip"].get("data",m["m_Clip"])
     stream = data["m_StreamedClip"]
     if stream.get("discreteCurveCount",0):
         raise ValueError("不支持离散绑定的布局")
@@ -295,11 +301,12 @@ def convert(obj, bindings, clip=None):
                 destination[target] = seq, ns, np
         else:
             cls = scripts.get(key[2], f"Unity 类型 {binding['typeID']}")
-            absent = bindings.missing.get(key[2], {}).get(key[0])
-            label = f"源模型无目标 {absent}" if absent else cls
-            if (not absent and binding["typeID"] == 114 and bindings.complete_targets.get(key[2]) == key[1]
+            label = cls
+            if (binding["typeID"] == 114 and not binding["script"].get("m_FileID")
+                    and bindings.complete_targets.get(key[2]) == key[1]
                     and key[0] not in bindings.path_hashes):
-                label = f"预制体路径不存在 {cls}"
+                absent = bindings.missing.get(key[2], {}).get(key[0])
+                label = f"源模型无目标 {absent}" if absent else f"预制体路径不存在 {cls}"
             if controlled == []:
                 label = f"控制器无目标 {cls}"
             diagnostics.setdefault(label, []).append({"path_crc":key[0], "property_crc":key[1],

@@ -1,9 +1,14 @@
 import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from painting_restore import cubism_motion, live2d_metadata
+from PIL import Image
+
+from painting_restore import cubism_motion, dynamic_assets, live2d_metadata
+from painting_restore.tasks import Job, execute
 
 
 def pointer(path_id, file_id=0):
@@ -16,6 +21,37 @@ def unity_object(kind, name, tree=None):
 
 
 class Live2DMetadataTest(unittest.TestCase):
+    def test_source_binding_notes_stay_in_manifest_and_unknown_bindings_remain_visible(self):
+        moc = unity_object("MonoBehaviour", "skin", {"_bytes": b"MOC3"})
+        moc.path_id, moc.get_raw_data = 1, lambda: b"MOC3"
+        texture = unity_object("Texture2D", "texture_00")
+        texture.path_id = 2
+        texture.read = lambda: SimpleNamespace(image=Image.new("RGBA", (1, 1)))
+        track = unity_object("AnimationClip", "touch", {})
+        track.path_id, track.get_raw_data = 3, lambda: b"original-clip"
+        objects = {obj.path_id: obj for obj in (moc, texture, track)}
+        details = [{"path_crc": 42, "property_crc": 2353026298, "script_path_id": "9"}]
+        for category, status in (("源模型无目标 Part14", "成功"), ("CubismPart", "部分完成")):
+            with self.subTest(category=category), TemporaryDirectory() as directory:
+                root = Path(directory)
+                job = Job(root / "resources", root / "out", ("skin",), asset_kind="live2d")
+                with (patch.object(dynamic_assets.rendering, "_load_ab", return_value=(None, objects)),
+                      patch.object(live2d_metadata, "collect_model_metadata", return_value={}),
+                      patch.object(cubism_motion, "binding_table", return_value=None),
+                      patch.object(cubism_motion, "convert", return_value=(None, {category: details}))):
+                    result, = execute(job)
+                output, = result.paths
+                manifest = json.loads((output / "manifest.json").read_text(encoding="utf8"))
+                raw = next(item for item in manifest["files"] if item["type"] == "AnimationClip")
+                self.assertEqual(result.status, status)
+                self.assertEqual(raw["binding_diagnostics"], {category: details})
+                self.assertEqual((output / raw["file"]).read_bytes(), b"original-clip")
+                if status == "成功":
+                    self.assertTrue(manifest["notes"])
+                    self.assertFalse(result.detail)
+                else:
+                    self.assertIn("绑定未转换", result.detail)
+
     def test_events_preserve_arguments_and_use_clip_relative_time(self):
         event = {"time": 1.5, "functionName": "OnAnimEvent", "data": "音声",
                  "intParameter": 7, "floatParameter": .25, "messageOptions": 1,

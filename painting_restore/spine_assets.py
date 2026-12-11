@@ -13,6 +13,7 @@ from .bundle_source import bundle_exists, bundle_stamp
 
 
 _VERSION = re.compile(r"\d+\.\d+(?:\.\d+)?(?:-[0-9A-Za-z.-]+)?\Z")
+_ATLAS_VARIANT = re.compile(r"[_-]hx\d*$")
 _INVALID_FILENAME = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
 _IS_RESERVED = getattr(ntpath, "isreserved", lambda name: PureWindowsPath(name).is_reserved())
 _TRANSFORM_FIELDS = {
@@ -48,6 +49,7 @@ class _BundleReferences:
         self.objects = {}
         self.sources = {}
         self.loaded = set()
+        self.unreadable = {}
         self.primary_objects = self.load(self.primary)
         self.companions = [self.primary.with_name(name + "_res")]
         if name.casefold().endswith("_asmr"):
@@ -93,13 +95,19 @@ class _BundleReferences:
                         continue
                     try:
                         self.load(path)
-                    except Exception:
+                    except Exception as error:
                         # Another dependency may supply the CAB named by the reference.
+                        self.unreadable[path] = str(error) or type(error).__name__
                         continue
                     if key in self.objects:
                         return self.objects[key]
         if key not in self.objects:
-            raise ValueError(f"缺少 Spine 引用：{key[0]} / {path_id}")
+            message = f"缺少 Spine 引用：{key[0]} / {path_id}"
+            if self.unreadable:
+                details = "；".join(f"{path.relative_to(self.root).as_posix()}（{reason}）"
+                                  for path, reason in self.unreadable.items())
+                message += f"。无法读取依赖包：{details}"
+            raise ValueError(message)
         return self.objects[key]
 
 
@@ -125,13 +133,19 @@ def _binary_string(data, start):
 
 
 def _skeleton_format(data):
+    json_error = None
     if data.removeprefix(b"\xef\xbb\xbf").lstrip().startswith(b"{"):
-        value = json.loads(data)
-        metadata = value.get("skeleton", {}) if isinstance(value, dict) else {}
-        version = metadata.get("spine") if isinstance(metadata, dict) else None
-        if isinstance(version, str) and _VERSION.fullmatch(version):
-            return "json", version
-        raise ValueError("JSON 缺少有效的 Spine 版本")
+        try:
+            value = json.loads(data)
+        except (UnicodeDecodeError, json.JSONDecodeError) as error:
+            # A binary skeleton hash can also start with a left brace.
+            json_error = error
+        else:
+            metadata = value.get("skeleton", {}) if isinstance(value, dict) else {}
+            version = metadata.get("spine") if isinstance(metadata, dict) else None
+            if isinstance(version, str) and _VERSION.fullmatch(version):
+                return "json", version
+            raise ValueError("JSON 缺少有效的 Spine 版本")
     try:
         _, version_offset = _binary_string(data, 0)
     except (IndexError, ValueError):
@@ -145,6 +159,8 @@ def _skeleton_format(data):
             continue
         if _VERSION.fullmatch(version):
             return "binary", version
+    if json_error is not None:
+        raise json_error
     raise ValueError("无法识别 Spine 骨骼文件的格式")
 
 
@@ -201,6 +217,34 @@ def _atlas_texture(references, atlas, material_pointer):
             straight = dict(props.get("m_Floats", ())).get("_StraightAlphaInput")
             return references.resolve(material, value["m_Texture"]), None if straight is None else straight == 0
     raise ValueError(f"Spine 材质缺少主贴图：{material.peek_name()}")
+
+
+def _atlas_stem(name):
+    return name.casefold().removesuffix(".txt").removesuffix(".atlas")
+
+
+def _original_atlas(references, atlas, skeleton_file):
+    linked = references.resolve(atlas, atlas.read_typetree()["atlasFile"])
+    name = linked.peek_name()
+    if not is_censored_variant(name):
+        return atlas
+
+    # Some prefabs link the original skeleton to the variant atlas. Its original
+    # atlas wrapper and text must both identify the same skeleton in the same CAB.
+    stem = Path(skeleton_file.casefold().removesuffix(".bytes")).stem
+    if _ATLAS_VARIANT.sub("", _atlas_stem(name)) == stem:
+        cab = _key(atlas)[0]
+        siblings = [candidate for candidate in references.objects.values()
+                    if candidate.type.name == "MonoBehaviour" and _key(candidate)[0] == cab
+                    and (candidate.peek_name() or "").casefold() == f"{stem}_atlas"]
+        if len(siblings) == 1:
+            candidate = siblings[0]
+            settings = candidate.read_typetree()
+            if settings.get("atlasFile") and settings.get("materials"):
+                text = references.resolve(candidate, settings["atlasFile"])
+                if _atlas_stem(text.peek_name()) == stem:
+                    return candidate
+    raise ValueError(f"{skeleton_file}：找不到与 {name} 对应的原版图集")
 
 
 def _atlas_assets(references, atlas):
@@ -353,6 +397,8 @@ def _prefab_parts(references):
 def _export_part(references, files, obj, row, info):
     skeleton = references.resolve(obj, row["skeletonDataAsset"]) if row is not None else obj
     settings = skeleton.read_typetree()
+    if not settings["skeletonJSON"]["m_PathID"]:
+        raise ValueError("源包中的 Spine 骨骼引用为空，未提供可导出的骨骼文件")
     text_asset = references.resolve(skeleton, settings["skeletonJSON"])
     data = _text(text_asset)
     kind, version = _skeleton_format(data)
@@ -361,6 +407,7 @@ def _export_part(references, files, obj, row, info):
     atlases = []
     for pointer in settings["atlasAssets"]:
         atlas = references.resolve(skeleton, pointer)
+        atlas = _original_atlas(references, atlas, skeleton_file)
         text, atlas_data, pages, textures = _atlas_assets(references, atlas)
         atlas_file = _file_name(text.peek_name(), (".atlas", ".atlas.txt"), ".atlas")
         for page, texture in zip(pages, textures):

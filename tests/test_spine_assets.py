@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 from PIL import Image
 
-from painting_restore.spine_assets import export_spine
+from painting_restore.spine_assets import _skeleton_format, export_spine
 
 
 def pointer(path_id, file_id=0):
@@ -41,7 +41,18 @@ def atlas_material(texture_id, straight):
 
 
 class SpineExportTests(unittest.TestCase):
-    def export_fixture(self, root, by_manifest, page_size, page_name="page", playback="legacy"):
+    def test_binary_hash_can_start_with_json_brace(self):
+        data = bytes.fromhex("7bd51f2471520b1e") + b"\x074.3.23"
+        self.assertEqual(_skeleton_format(data), ("binary", "4.3.23"))
+
+    def test_invalid_json_skeleton_keeps_explicit_error(self):
+        with self.assertRaisesRegex(ValueError, "JSON 缺少有效的 Spine 版本"):
+            _skeleton_format(b'{"skeleton":{"spine":"invalid"}}')
+        with self.assertRaises(json.JSONDecodeError):
+            _skeleton_format(b'{"skeleton":')
+
+    def export_fixture(self, root, by_manifest, page_size, page_name="page", playback="legacy",
+                       variant_atlas=False):
         prefab_cab = SimpleNamespace(name="CAB-PREFAB", externals=[SimpleNamespace(path="archive:/CAB-RESOURCE")])
         resource_cab = SimpleNamespace(name="CAB-RESOURCE", externals=[])
         manifest_cab = SimpleNamespace(name="CAB-MANIFEST", externals=[])
@@ -73,9 +84,9 @@ class SpineExportTests(unittest.TestCase):
             resource: [Object(resource_cab, 1, "MonoBehaviour", tree={"skeletonJSON": pointer(2),
                                                                       "atlasAssets": [pointer(3)], "scale": .01}),
                        Object(resource_cab, 2, "TextAsset", "raw_skeleton", value=data),
-                       Object(resource_cab, 3, "MonoBehaviour", tree={"atlasFile": pointer(4),
-                                                                      "materials": [pointer(7), pointer(5), pointer(9)]}),
-                       Object(resource_cab, 4, "TextAsset", "skin.atlas", value=atlas),
+                       Object(resource_cab, 3, "MonoBehaviour", "raw_skeleton_Atlas",
+                              tree={"atlasFile": pointer(4), "materials": [pointer(7), pointer(5), pointer(9)]}),
+                       Object(resource_cab, 4, "TextAsset", "raw_skeleton.atlas" if variant_atlas else "skin.atlas", value=atlas),
                        Object(resource_cab, 5, "Material", "pageMaterial", tree=atlas_material(6, 0)),
                        Object(resource_cab, 6, "Texture2D", page_name, value=(2, 2)),
                        Object(resource_cab, 7, "Material", "secondMaterial", tree=atlas_material(8, 1)),
@@ -86,6 +97,12 @@ class SpineExportTests(unittest.TestCase):
                                    {"m_Keys": [f"spinepainting/{name}"],
                                     "m_Values": [{"m_Dependencies": [dependency]}]})],
         }
+        if variant_atlas:
+            packages[resource][0].tree["atlasAssets"] = [pointer(60)]
+            packages[resource].extend([
+                Object(resource_cab, 60, "MonoBehaviour", "raw_skeleton_hx_Atlas", tree={"atlasFile": pointer(61)}),
+                Object(resource_cab, 61, "TextAsset", "raw_skeleton_hx.atlas", value=b"page_hx.png\n"),
+            ])
         if playback != "legacy":
             data = data.replace(b"3.8.99", b"4.3.23")
             packages[resource][1].value = data
@@ -140,11 +157,30 @@ class SpineExportTests(unittest.TestCase):
             self.assertIn("page.png", issues[0])
             self.assertFalse((output / "parts.json").exists())
 
-    def test_rejects_referenced_censored_page(self):
+    def test_uses_matching_original_atlas_when_prefab_links_variant(self):
+        with TemporaryDirectory() as directory:
+            output, issues, data, atlas, _ = self.export_fixture(Path(directory), False, (2, 2), variant_atlas=True)
+            self.assertEqual(issues, [])
+            self.assertEqual((output / "raw_skeleton.atlas").read_bytes(), atlas)
+            self.assertEqual((output / "raw_skeleton.json").read_bytes(), data)
+            self.assertEqual({file.name for file in output.glob("*.png")}, {"page.png", "second.png"})
+            self.assertFalse(any("_hx" in file.name for file in output.iterdir()))
+
+    def test_rejects_variant_page_without_matching_original(self):
         with TemporaryDirectory() as directory:
             output, issues, *_ = self.export_fixture(Path(directory), False, (2, 2), "page_hx2")
             self.assertIn("page_hx2.png", issues[0])
             self.assertFalse((output / "page_hx2.png").exists())
+
+    def test_rejects_censored_prefab_before_opening_bundles(self):
+        with self.assertRaisesRegex(ValueError, "不在支持的导出范围"):
+            export_spine(SimpleNamespace(root=Path(".")), "skin_hx", lambda _: None, None, [])
+
+    def test_rejects_atlas_page_outside_export_folder(self):
+        with TemporaryDirectory() as directory:
+            output, issues, *_ = self.export_fixture(Path(directory), False, (2, 2), "../escape")
+            self.assertIn("../escape.png", issues[0])
+            self.assertFalse((output.parent / "escape.png").exists())
 
     def test_reads_unambiguous_enabled_spine_43_animation_on_renderers_game_object(self):
         for mode, expected in (("split", ("stand", True, .75)), ("disabled", (None, False, None)),

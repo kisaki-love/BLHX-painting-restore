@@ -39,3 +39,19 @@ class MotionBindingsTest(unittest.TestCase):
 
     def test_empty_clip_creates_no_motion(self):
         self.assertEqual(convert(clip([],[],0),Bindings({}, {}, {}, {}, {}, {}, set())),(None,{"empty":1}))
+
+    def test_unbound_clip_with_curves_is_a_conversion_error(self):
+        with self.assertRaisesRegex(ValueError, "包含曲线但没有轨道绑定"):
+            convert(clip([], [1], 0), Bindings({}, {}, {}, {}, {}, {}, set()))
+
+    def test_numbered_target_missing_requires_verified_local_component_and_property(self):
+        prop = crc("Opacity")
+        source = clip([(1, prop, 20), (2, prop, 20), (3, crc("Other"), 20), (4, prop, 21)], [1, 1, 1, 1])
+        raw = source.read_typetree()
+        raw["m_ClipBindingConstant"]["genericBindings"][1]["script"]["m_FileID"] = 3
+        table = Bindings({}, {20: "CubismPart", 21: "CubismPart"}, {}, {},
+                         {20: {i: f"Part{i}" for i in (1, 2, 3)}, 21: {4: "Part4"}}, {20: prop}, set())
+        motion, diagnostics = convert(source, table, raw)
+        self.assertIsNone(motion)
+        self.assertEqual([x["path_crc"] for x in diagnostics["源模型无目标 Part1"]], [1])
+        self.assertEqual([x["path_crc"] for x in diagnostics["CubismPart"]], [2, 3, 4])

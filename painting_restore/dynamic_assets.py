@@ -136,6 +136,7 @@ def export_assets(job, name, stage, folder, notes=None):
         if bundle_exists(extra):
             bundles.append(extra)
     files, problems = [], []
+    source_notes = []
     textures, mocs, physics, poses, expressions = {}, [], [], [], []
     motions = {}
     idle_motions = []
@@ -218,17 +219,17 @@ def export_assets(job, name, stage, folder, notes=None):
                             absent = []
                             for component, details in skipped.items():
                                 if component == "empty":
-                                    notes.append(f"{label}：源动作没有绑定，已保留原始文件")
+                                    source_notes.append(f"{label}：源动作没有绑定，已保留原始文件")
                                 elif component.startswith("源模型无目标 "):
                                     absent.append(component.split(" ", 1)[1])
                                 elif component.startswith("预制体路径不存在 "):
-                                    notes.append(f"{label}：{len(details)} 条绑定的路径不在源预制体中，模型目标已完整核对")
+                                    source_notes.append(f"{label}：{len(details)} 条绑定的路径不在源预制体中，模型目标已完整核对")
                                 elif component.startswith("控制器无目标 "):
                                     notes.append(f"{label}：控制器没有绑定参数，已保留原始轨道")
                                 else:
                                     problems.append(f"{label}：{component} 有 {len(details)} 条绑定未转换")
                             if absent:
-                                notes.append(f"{label}：当前预制体和模型均无对应的 {len(absent)} 个编号目标，详见清单")
+                                source_notes.append(f"{label}：当前预制体和模型均无对应的 {len(absent)} 个编号目标，详见清单")
                         if motion is None:
                             continue
                         for curve in motion["Curves"]:
@@ -288,7 +289,7 @@ def export_assets(job, name, stage, folder, notes=None):
         write_json(folder/(name+".model3.json"),model)
     else:
         problems.append("模型或贴图索引不完整，无法生成可靠的 model3.json。")
-    manifest = dict(kind=kind, files=files, issues=problems, notes=notes)
+    manifest = dict(kind=kind, files=files, issues=problems, notes=notes + source_notes)
     if any(metadata.values()):
         manifest["playback"] = {key: records for key, records in metadata.items() if records}
     write_json(folder/"manifest.json",manifest)
