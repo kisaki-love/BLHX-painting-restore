@@ -14,7 +14,7 @@ import re
 
 from . import dynamic_assets
 from . import rendering as engine
-from .asset_scope import is_censored_variant
+from .asset_scope import is_censored_variant, is_npc_painting
 from .bundle_source import bundle_directory_exists, bundle_exists
 
 
@@ -173,7 +173,7 @@ def process(job, name, stage, folder):
         image.save(folder / f"{name}__layer__{safe_name(label)}.png")
 
     probe = {}
-    base, missing = engine.composite(pf, painting, probe=probe, stage=stage,
+    base, missing = engine.composite(pf, probe=probe, stage=stage,
                                      export_layer=layer if job.layers and folder else None)
     issues = ["缺少图层：" + n for n in missing if not engine.UI_LIKE.match(n) and not engine.NUM_LIKE.match(n)]
     stage("读取表情")
@@ -181,13 +181,13 @@ def process(job, name, stage, folder):
     if pf.face_rect and not faces and (Path(faces_dir) / name).is_file():
         issues.append("表情包存在，但未能读取可用贴图")
     default = None
-    if probe.get("hole"):
+    if pf.face_rect and (pf.face_sprite_pid or "0" in faces or probe.get("hole")):
         default = engine.pick_default_face(pf, faces, sprites, faces_dir, name)
         if default is None:
             issues.append("缺少补全主图所需的默认脸")
     if folder is not None:
         offset = (0, 0)
-        if job.align and faces:
+        if job.align and faces and default is None:
             stage("对齐表情")
             offset = engine.align_face(next(iter(faces.values())), base, pf.face_rect)
         stage("保存主图")
@@ -218,7 +218,6 @@ def execute(job, notify=lambda event: None, stopped=lambda: False):
         raise ValueError("请选择游戏资源目录之外的输出目录。")
     results = []
     for index, name in enumerate(job.names):
-        engine._AB_CACHE.clear()
         phase = "准备"
         notes = []
         paths = ()
@@ -233,6 +232,8 @@ def execute(job, notify=lambda event: None, stopped=lambda: False):
             safe_name(name)
             if is_censored_variant(name):
                 raise ValueError("该资源不在支持的导出范围内。")
+            if job.asset_kind not in dynamic_assets.IMAGE_DIRS and is_npc_painting(name):
+                raise ValueError("NPC 立绘不在导出范围内。")
             output.mkdir(parents=True, exist_ok=True)
             if job.check:
                 issues = process(job, name, stage, None)
@@ -272,7 +273,6 @@ def execute(job, notify=lambda event: None, stopped=lambda: False):
         except Exception as exc:
             result = Result(name, "失败", phase, str(exc) or type(exc).__name__)
         finally:
-            engine._AB_CACHE.clear()
             # UnityPy object readers form cycles holding open Windows file handles.
             gc.collect()
         results.append(result)

@@ -2,6 +2,7 @@
 
 from functools import lru_cache
 from pathlib import Path
+import warnings
 from zipfile import BadZipFile, ZipFile
 
 
@@ -135,3 +136,28 @@ def bundle_input(logical_path):
     if path.is_file():
         return str(path)
     return _read_member(path)
+
+
+@lru_cache(maxsize=4)
+def _game_dependencies(path, _stamp):
+    import UnityPy
+
+    source = bundle_input(path)
+    with warnings.catch_warnings():
+        warnings.filterwarnings("ignore", message="No valid Unity version found.*")
+        environment = UnityPy.load(path.read_bytes() if isinstance(source, str) else source)
+    for obj in environment.objects:
+        if obj.type.name == "MonoBehaviour" and obj.peek_name() == "dependencies":
+            row = obj.read_typetree()
+            return {name: tuple(value.get("m_Dependencies", ()))
+                    for name, value in zip(row.get("m_Keys", ()), row.get("m_Values", ()))}
+    return {}
+
+
+def game_dependencies(root):
+    manifest = Path(root) / "dependencies"
+    try:
+        return _game_dependencies(manifest, bundle_stamp(manifest))
+    except Exception:
+        # Extracted directories can omit the manifest. Callers can still use named bundles.
+        return {}

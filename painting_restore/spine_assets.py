@@ -1,7 +1,6 @@
 """Extract the Spine assets referenced by the selected Unity prefab."""
 
 from collections import Counter, defaultdict
-from functools import lru_cache
 import json
 import ntpath
 from pathlib import Path, PureWindowsPath
@@ -9,7 +8,7 @@ import re
 
 from . import rendering
 from .asset_scope import is_censored_path, is_censored_variant
-from .bundle_source import bundle_exists, bundle_stamp
+from .bundle_source import bundle_exists, game_dependencies
 
 
 _VERSION = re.compile(r"\d+\.\d+(?:\.\d+)?(?:-[0-9A-Za-z.-]+)?\Z")
@@ -21,19 +20,6 @@ _TRANSFORM_FIELDS = {
     "m_AnchoredPosition": "anchored_position", "m_AnchorMin": "anchor_min",
     "m_AnchorMax": "anchor_max", "m_SizeDelta": "size_delta", "m_Pivot": "pivot",
 }
-
-
-@lru_cache(maxsize=4)
-def _game_dependencies(path, _stamp):
-    # The backing file or archive stamp invalidates a replaced game's manifest.
-    _, objects = rendering._load_ab(str(path))
-    for obj in objects.values():
-        if obj.type.name == "MonoBehaviour" and obj.peek_name() == "dependencies":
-            row = obj.read_typetree()
-            return {name: tuple(value.get("m_Dependencies", ()))
-                    for name, value in zip(row.get("m_Keys", ()), row.get("m_Values", ()))
-                    if name.startswith("spinepainting/")}
-    return {}
 
 
 def _key(obj):
@@ -68,11 +54,7 @@ class _BundleReferences:
 
     def dependency_paths(self, owner):
         if self.dependencies is None:
-            manifest = self.root / "dependencies"
-            try:
-                self.dependencies = _game_dependencies(manifest, bundle_stamp(manifest))
-            except Exception:
-                self.dependencies = {}
+            self.dependencies = game_dependencies(self.root)
         for entry in self.dependencies.get(self.sources[_key(owner)], ()):
             segments = entry.split("/")
             if not is_censored_path(entry) and all(_safe_filename(segment) for segment in segments):

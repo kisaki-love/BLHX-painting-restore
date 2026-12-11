@@ -4,7 +4,7 @@ from pathlib import Path
 import re
 
 from . import cubism_motion, live2d_metadata, rendering
-from .asset_scope import is_censored_path, is_censored_variant
+from .asset_scope import is_censored_path, is_censored_variant, is_npc_painting
 from .bundle_source import bundle_exists, bundle_names
 
 SOURCES = {"spine": "spinepainting", "live2d": "live2d", "background": "background", "startup": "startup"}
@@ -104,7 +104,7 @@ def catalog(root, kind):
         return image_catalog(root, kind)
     return tuple(sorted(name for name in bundle_names(root / SOURCES[kind])
                         if not name.casefold().endswith(("_res", ".manifest"))
-                        and not is_censored_variant(name)))
+                        and not is_censored_variant(name) and not is_npc_painting(name)))
 
 
 def asset_filename(name):
@@ -126,6 +126,8 @@ def export_assets(job, name, stage, folder, notes=None):
         raise ValueError("该资源不在支持的导出范围内。")
     if kind in IMAGE_DIRS:
         return export_background(job, name, stage, folder)
+    if is_npc_painting(name):
+        raise ValueError("NPC 立绘不在导出范围内。")
     if kind == "spine":
         from .spine_assets import export_spine
         return export_spine(job, name, stage, folder, notes)

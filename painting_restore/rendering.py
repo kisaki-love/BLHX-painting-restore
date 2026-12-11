@@ -26,9 +26,8 @@
    表情差分: paintingface/<立绘名> 里是若干张 (271x202 之类) 面部贴图,
    贴到 Prefab 中名为 "face" 的节点矩形上, 就得到 <立绘名>_exp_N.png.
 
-   注意: 新立绘的人物层在脸部是**挖空**的, face 节点引用了 paintingface 里的
-   0 号表情(默认脸), 必须把它也贴回去, 否则成品脸上是一块纯色方块(透出背景).
-   老立绘的脸画在人物层里, face 节点的 Sprite 为空, 这时不补(否则会重影).
+   默认脸由 face 节点的 Sprite 引用或表情包里的 0 号贴图指定。部分立绘
+   把底图的脸部替换为背景，不能单凭透明度判断是否需要贴回默认脸。
 
 依赖: pillow, numpy, UnityPy
 用法: 见 启动工具.bat / README.md
@@ -45,10 +44,11 @@ import tempfile
 import time
 import traceback
 import warnings
+from pathlib import Path
 
 from . import __version__ as VERSION
-from .asset_scope import is_censored_variant
-from .bundle_source import bundle_exists, bundle_input, bundle_names
+from .asset_scope import is_censored_path, is_censored_variant, is_npc_painting
+from .bundle_source import bundle_exists, bundle_input, bundle_names, game_dependencies
 
 try:
     import numpy as np
@@ -239,18 +239,36 @@ def _tt(o):
 class PaintingPrefab:
     """一个立绘配置包解析结果: 画布尺寸 + 图层列表 + 表情框。"""
 
-    def __init__(self, name):
+    def __init__(self, name, path):
         self.name = name
+        self.path = Path(path)
+        self.objects = {}
+        self.bundles = {self.path}
         self.canvas = (0, 0)
         self.layers = []      # [{name, rect, raw, order}]
         self.face_rect = None # (ox, oy, w, h)
-        # face 节点引用的 Sprite(默认表情)的 PathID; 0 = 老立绘, 脸直接画在图层里
+        # 已启用的 face 节点直接引用的默认 Sprite。
         self.face_sprite_pid = 0
         # face 节点在层级里的位置(tuple(order)): 用来找它下面那层, 判断脸部是不是洞
         self.face_order = None
 
     def __repr__(self):
         return f"<PaintingPrefab {self.name} canvas={self.canvas} layers={[l['name'] for l in self.layers]}>"
+
+
+def _object_key(obj):
+    return obj.assets_file.name.casefold(), obj.path_id
+
+
+def _reference_key(owner, file_id, path_id):
+    if not path_id:
+        return None
+    if file_id == 0:
+        return owner.assets_file.name.casefold(), path_id
+    externals = owner.assets_file.externals
+    if not 0 < file_id <= len(externals):
+        return None
+    return externals[file_id - 1].path.replace("\\", "/").rsplit("/", 1)[-1].casefold(), path_id
 
 
 def read_prefab(ab_path: str, name: str) -> PaintingPrefab:
@@ -297,7 +315,8 @@ def read_prefab(ab_path: str, name: str) -> PaintingPrefab:
                     out.append(r)
         return out
 
-    res = PaintingPrefab(name)
+    res = PaintingPrefab(name, ab_path)
+    res.objects.update((_object_key(obj), obj) for obj in env.objects)
     rootrect = rects_of(root_pid)[0]
     res.canvas = (int(round(rootrect["m_SizeDelta"]["x"])),
                   int(round(rootrect["m_SizeDelta"]["y"])))
@@ -328,19 +347,16 @@ def read_prefab(ab_path: str, name: str) -> PaintingPrefab:
             sp = m.get("m_Sprite") or {}
             sp_pid = int(sp.get("m_PathID", 0) or 0)
             if nm == "face":
-                # 表情框: 绝大多数立绘这里 Sprite 为空(脸已经画在 rw 图层里);
-                # 但新立绘会引用 paintingface/<立绘名> 里的默认表情 —— 此时 rw 图层
-                # 在脸部是**挖空**的, 必须把这张默认表情贴回去, 否则成品脸上是个
-                # 大白框(其实是透出背景层)。见 CHANGELOG v1.1。
-                if res.face_rect is None and rect is not None:
+                if res.face_rect is None and rect is not None and min(rect[2:]) > 0:
                     res.face_rect = rect
-                if sp_pid and not res.face_sprite_pid:
+                if sp_pid and d.get("m_IsActive", True) and m.get("m_Enabled", 1) and not res.face_sprite_pid:
                     res.face_sprite_pid = sp_pid
                 if res.face_order is None:
                     res.face_order = tuple(order)
                 continue
             if sp_pid == 0:                     # 空 Sprite
                 continue
+            mesh = m.get("mMesh") or {}
             raw = m.get("mRawSpriteSize") or {}
             rec = {
                 "name": nm,
@@ -349,10 +365,9 @@ def read_prefab(ab_path: str, name: str) -> PaintingPrefab:
                 "order": tuple(order),
                 "is_face": (nm == "face"),
                 "enabled": int(m.get("m_Enabled", 1)) == 1,
-                # 该图层引用的 Sprite 的 PathID: 用于在"图层名对不上包名"时
-                # (例如 _asmr 变体仍复用基础立绘的 _tex 包)
-                # 校验候选包里的 Sprite 是否真的是同一个资源。
-                "sprite_pid": sp_pid,
+                "sprite": _reference_key(co, sp.get("m_FileID", 0), sp_pid),
+                "mesh": _reference_key(co, mesh.get("m_FileID", 0), mesh.get("m_PathID", 0)),
+                "has_mesh": bool(mesh.get("m_PathID", 0)),
             }
             res.layers.append(rec)
 
@@ -369,8 +384,6 @@ def read_prefab(ab_path: str, name: str) -> PaintingPrefab:
     walk(root_pid, None, 0)
     return res
 
-
-_AB_CACHE = {}
 
 # 图层名对不上包名时要尝试剥掉的"变体后缀"
 _VARIANT_SUF = ("_dark_shadow", "_alter", "_asmr", "_ex", "_wjz",
@@ -399,132 +412,76 @@ def _cand_bases(layer_name, prefab_name):
     return out
 
 
-def _tex_paths(painting_dir, base):
-    """按 base 找候选 _tex 包(精确优先)。"""
-    if is_censored_variant(base):
-        return []
-    p = os.path.join(painting_dir, base + "_tex")
-    if bundle_exists(p):
-        return [p]
-    res = []
-    low = base.lower()
-    for f in bundle_names(painting_dir):
-        fl = f.lower()
-        if fl.endswith("_tex") and fl.startswith(low + "_") and not is_censored_variant(fl):
-            res.append(os.path.join(painting_dir, f))
-    return res
+def _layer_paths(pf, layer_name):
+    directory = pf.path.parent
+    stems = (layer_name, pf.name, *_cand_bases(layer_name, pf.name), "touming")
+    for stem in stems:
+        if stem and not any(c in stem for c in "/\\:") and not is_censored_variant(stem):
+            yield directory / (stem + "_tex")
+    if directory.name.casefold() == "painting":
+        for entry in game_dependencies(directory.parent).get(f"painting/{pf.path.name}", ()):
+            parts = entry.split("/")
+            if (len(parts) == 2 and parts[0] == "painting" and parts[1].endswith("_tex")
+                    and not any(c in parts[1] for c in "\\:") and not is_censored_path(entry)):
+                yield directory / parts[1]
+    # Some extracted collections lack the manifest. Check similar bundle names, but
+    # resolve only the exact Unity reference even when the node name is misspelled.
+    prefixes = tuple(stem.casefold() + "_" for stem in stems)
+    letters = sorted(layer_name.casefold())
+    for filename in bundle_names(directory):
+        folded = filename.casefold()
+        if (folded.endswith("_tex") and not is_censored_variant(filename)
+                and (folded.startswith(prefixes) or sorted(folded[:-4]) == letters)):
+            yield directory / filename
 
 
-def _has_sprite(ab_path, path_id):
-    """该 _tex 包里是否含指定 PathID 的 Sprite(用于确认"就是同一个素材")。"""
-    try:
-        env, objs = _load_ab(ab_path)
-    except Exception:
-        return False
-    for o in objs.values():
-        if o.type.name == "Sprite" and o.path_id == path_id:
-            return True
-    return False
-
-
-def _typo_tex_path(painting_dir, layer_name, sprite_pid):
-    """图层名拼错时的兜底: 找"字母相同、顺序不同"的 <名字>_tex, 再用 Sprite PathID 校验。
-
-    游戏数据里偶有这种拼写错位: 图层名 `leiyibeier_2_rw` 对应的包其实叫
-    `leiyierbei_2_rw_tex`。要求字符集合与长度完全一致(等价于"字母顺序打乱"),
-    并且包里确实含该图层的 Sprite, 才认 —— 不通过就不猜。
-    """
-    want = "".join(sorted(layer_name.lower()))
-    for f in bundle_names(painting_dir):
-        fl = f.lower()
-        if not fl.endswith("_tex") or is_censored_variant(fl):
-            continue
-        stem = fl[:-4]
-        if len(stem) != len(want) or "".join(sorted(stem)) != want:
-            continue
-        p = os.path.join(painting_dir, f)
-        if _has_sprite(p, sprite_pid):
-            return p
-    return None
-
-
-def load_layer_assets(painting_dir: str, layer_name: str, prefab_name: str,
-                      sprite_pid: int | None = None):
-    """在 painting 目录里找到某图层的 _tex 包, 返回 (Texture2D->PIL, obj文本, sprite矩形)。
-
-    只认"名字对得上"的包:
-      <layer>_tex  ->  目录中以 <layer>_ 开头的 *_tex
-    根图层(layer 名 == 立绘名)才允许退回 <立绘名>_tex。
-    变体也可能复用基础立绘的包。例如 `aimudeng_5_asmr` 可通过 Sprite PathID
-    匹配基础立绘的贴图。基础包回退须通过 PathID 校验。
-    """
-    if is_censored_variant(layer_name) or is_censored_variant(prefab_name or ""):
-        return None, None, None
-    cands = [layer_name]
-    if prefab_name and prefab_name.lower() == layer_name.lower():
-        cands.append(prefab_name)
-    ab = None
-    for c in cands:
-        p = os.path.join(painting_dir, c + "_tex")
-        if bundle_exists(p):
-            ab = p
-            break
-    if ab is None:
-        # 模糊匹配: 目录里以 <layer>_ 开头或以 <layer>_tex 结尾的
-        low = layer_name.lower()
-        for f in bundle_names(painting_dir):
-            fl = f.lower()
-            if fl.endswith("_tex") and fl.startswith(low + "_") and not is_censored_variant(fl):
-                ab = os.path.join(painting_dir, f)
+def _resolve_layer_object(pf, layer_name, key, kind):
+    if key is None:
+        return None
+    if key not in pf.objects:
+        for path in _layer_paths(pf, layer_name):
+            if path in pf.bundles:
+                continue
+            pf.bundles.add(path)
+            if not bundle_exists(path):
+                continue
+            try:
+                env, _ = _load_ab(str(path))
+                for obj in env.objects:
+                    pf.objects.setdefault(_object_key(obj), obj)
+            except Exception as error:
+                log(f"    [警告] 读取 {path.name} 失败: {error}")
+                continue
+            if key in pf.objects:
                 break
-    if ab is None and sprite_pid:
-        # 变体复用基础立绘的贴图包 -> 必须用 Sprite PathID 确认是同一个资源
-        for base in _cand_bases(layer_name, prefab_name):
-            for p in _tex_paths(painting_dir, base):
-                if _has_sprite(p, int(sprite_pid)):
-                    ab = p
-                    break
-            if ab:
-                break
-    if ab is None and sprite_pid:
-        # 图层名拼写错位(leiyibeier_2_rw ↔ leiyierbei_2_rw_tex)
-        ab = _typo_tex_path(painting_dir, layer_name, int(sprite_pid))
-    if ab is None:
+    obj = pf.objects.get(key)
+    return obj if obj is not None and obj.type.name == kind else None
+
+
+def load_layer_assets(pf, layer):
+    """Resolve the layer's Sprite, its texture and the Mesh selected by the prefab."""
+    name = layer["name"]
+    sprite = _resolve_layer_object(pf, name, layer["sprite"], "Sprite")
+    if sprite is None:
         return None, None, None
-
-    if ab in _AB_CACHE:
-        return _AB_CACHE[ab]
-
-    tex_img, obj_text, srect = None, None, None
+    mesh = _resolve_layer_object(pf, name, layer["mesh"], "Mesh")
+    if layer["has_mesh"] and mesh is None:
+        return None, None, None
     try:
-        env, objs = _load_ab(ab)
-        for o in objs.values():
-            if o.type.name == "Texture2D":
-                d = o.read()
-                if is_censored_variant(d.m_Name or ""):
-                    continue
-                if tex_img is None or getattr(d, "m_Name", None) == layer_name:
-                    try:
-                        tex_img = d.image
-                    except Exception:
-                        pass
-            elif o.type.name == "Mesh" and obj_text is None:
-                try:
-                    obj_text = o.read().export()
-                except Exception:
-                    obj_text = None
-            elif o.type.name == "Sprite" and srect is None:
-                try:
-                    d = o.read()
-                    r = d.m_Rect
-                    if getattr(d, "m_Name", None) == layer_name or True:
-                        srect = (float(r.x), float(r.y), float(r.width), float(r.height))
-                except Exception:
-                    srect = None
-    except Exception as e:
-        log(f"    [警告] 读取 {os.path.basename(ab)} 失败: {e}")
-    _AB_CACHE[ab] = (tex_img, obj_text, srect)
-    return tex_img, obj_text, srect
+        sp = sprite.read()
+        pointer = sp.m_RD.texture
+        key = _reference_key(sprite, pointer.file_id, pointer.path_id)
+        texture = _resolve_layer_object(pf, name, key, "Texture2D")
+        if texture is None:
+            return None, None, None
+        data = texture.read()
+        if is_censored_variant(sp.m_Name or "") or is_censored_variant(data.m_Name or ""):
+            return None, None, None
+        rect = sp.m_Rect
+        return data.image, mesh.read().export() if mesh is not None else None, (rect.x, rect.y, rect.width, rect.height)
+    except Exception as error:
+        log(f"    [警告] 读取 {name} 的图层素材失败: {error}")
+        return None, None, None
 
 
 def sprite_crop(tex: Image.Image, srect):
@@ -545,15 +502,14 @@ def sprite_crop(tex: Image.Image, srect):
 # ============================================================================
 # 四、合成
 # ============================================================================
-def layer_bitmap(pf: PaintingPrefab, painting_dir: str, L: dict, export_layer=None):
+def layer_bitmap(pf: PaintingPrefab, L: dict, export_layer=None):
     """还原单个图层, 返回 (已缩放的图层图, 画布左上角 x, y); 取不到素材返回 None。"""
     if L["rect"] is None:
         return None
     ox, oy, w, h = L["rect"]
     if w <= 0 or h <= 0:
         return None
-    tex, obj, srect = load_layer_assets(painting_dir, L["name"], pf.name,
-                                        L.get("sprite_pid"))
+    tex, obj, srect = load_layer_assets(pf, L)
     if tex is None:
         return None
 
@@ -566,7 +522,9 @@ def layer_bitmap(pf: PaintingPrefab, painting_dir: str, L: dict, export_layer=No
     else:
         sw, sh = 1.0, 1.0
 
-    if lay is None:                       # 无 Mesh: 贴图/裁剪结果已是「画布单位」的原稿
+    if obj is not None and lay is None:
+        return None                       # 图集的 Mesh 无法解析时，原图集不能作为成品
+    if lay is None:                       # 无 Mesh: 按矩形的高度定位原始 Sprite
         lay = sprite_crop(tex, srect)
         ytop = float(h)                   # 直接按矩形高度贴(不要再乘 sh, 否则会被推飞出画布)
     else:
@@ -622,7 +580,7 @@ def _probe_hole(pf: PaintingPrefab, probe: dict, L: dict, lay, x, y):
         probe["hole_layer"] = L["name"]
 
 
-def composite(pf: PaintingPrefab, painting_dir: str, face_img: Image.Image | None = None,
+def composite(pf: PaintingPrefab, face_img: Image.Image | None = None,
               face_offset=(0, 0), probe: dict | None = None, stage=None, export_layer=None):
     """把某立绘的所有图层合成为一张完整立绘。
 
@@ -639,7 +597,7 @@ def composite(pf: PaintingPrefab, painting_dir: str, face_img: Image.Image | Non
             stage("合成图层 · " + L["name"])
         if L["name"] == "face":
             continue                     # 表情单独处理
-        r = layer_bitmap(pf, painting_dir, L, export_layer)
+        r = layer_bitmap(pf, L, export_layer)
         if r is None:
             if L["rect"] is not None and L["rect"][2] > 0 and L["rect"][3] > 0:
                 missing.append(L["name"])
@@ -664,7 +622,7 @@ def paste_face(canvas, rect, face, offset):
     canvas.alpha_composite(face, (x, y))
 
 
-def face_is_hole(pf: PaintingPrefab, painting_dir: str) -> bool:
+def face_is_hole(pf: PaintingPrefab) -> bool:
     """脸部那块是不是挖空的洞(需要补默认表情)。
 
     新立绘把脸拆成独立 Sprite, 人物层在脸部**挖了个矩形洞** —— 不补就会露出背景层,
@@ -674,7 +632,7 @@ def face_is_hole(pf: PaintingPrefab, painting_dir: str) -> bool:
     这里为了独立判定会完整合成一遍; 主流程请用 composite(..., probe={}) 顺带判定。
     """
     probe = {}
-    composite(pf, painting_dir, None, probe=probe)
+    composite(pf, probe=probe)
     return bool(probe.get("hole"))
 
 
@@ -815,7 +773,7 @@ def load_faces(face_dir: str, name: str):
 
 def pick_default_face(pf: "PaintingPrefab", faces: dict, pid2img: dict,
                       face_dir: str | None = None, name: str | None = None):
-    """挑出"基础立绘"该补的默认表情(只在确认脸部是洞之后调用)。
+    """挑出基础立绘所需的默认表情。
 
     优先用 prefab 里 face 节点引用的那张 Sprite(按 PathID 精确匹配);
     少数配置包没写这个引用(PathID=0)但图层照样挖了洞(如 haerxibaoweier_3),
@@ -859,7 +817,7 @@ def restore_unpacked(tex_dir: str, mesh_dir: str, out_dir: str, only=None):
         stem = os.path.splitext(mf)[0]
         if stem.endswith("-mesh"):
             stem = stem[:-5]
-        if is_censored_variant(stem) or (only and stem != only):
+        if is_censored_variant(stem) or is_npc_painting(stem) or (only and stem != only):
             continue
         texp = None
         for cand in (stem + ".png", stem + ".tga"):
@@ -896,7 +854,7 @@ def find_paintings(painting_dir: str):
     files = set(entries)
     names = []
     for f in entries:
-        if f.casefold().endswith("_tex") or is_censored_variant(f):
+        if f.casefold().endswith("_tex") or is_censored_variant(f) or is_npc_painting(f):
             continue
         if SUB_SUFFIX.search(f) and SUB_SUFFIX.sub("", f) in files:
             continue

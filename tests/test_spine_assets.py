@@ -127,7 +127,8 @@ class SpineExportTests(unittest.TestCase):
             objects = packages[Path(path)]
             return SimpleNamespace(objects=objects), {obj.path_id: obj for obj in objects}
 
-        with patch("painting_restore.spine_assets.rendering._load_ab", side_effect=load):
+        with (patch("painting_restore.spine_assets.rendering._load_ab", side_effect=load),
+              patch("UnityPy.load", return_value=SimpleNamespace(objects=packages[manifest_path]))):
             issues = export_spine(SimpleNamespace(root=root), name, lambda _: None, output, [])
         return output, issues, data, atlas, dependency
 

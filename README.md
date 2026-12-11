@@ -2,7 +2,9 @@
 
 从本地《碧蓝航线》资源还原静态立绘和表情差分，导出 Spine、Live2D、过场背景和静态登录图。提供中文 Windows x64 便携版，自带运行环境，可直接解压使用。
 
-**[下载 v2.3.6 Windows x64 便携包](https://github.com/kisaki-love/BLHX-painting-restore/releases/download/v2.3.6/PaintingRestore-v2.3.6-windows-x64.zip)** · [本版更新](https://github.com/kisaki-love/BLHX-painting-restore/releases/tag/v2.3.6) · [历史版本](https://github.com/kisaki-love/BLHX-painting-restore/releases) · [English](#english)
+**[下载 v2.3.8 Windows x64 便携包](https://github.com/kisaki-love/BLHX-painting-restore/releases/download/v2.3.8/PaintingRestore-v2.3.8-windows-x64.zip)** · [本版更新](https://github.com/kisaki-love/BLHX-painting-restore/releases/tag/v2.3.8) · [历史版本](https://github.com/kisaki-love/BLHX-painting-restore/releases) · [English](#english)
+
+v2.3.8 修复了部分静态立绘的背景错拼、人物重叠和缺脸，并从立绘扫描与导出范围移除了 NPC 资源。
 
 ## 三步开始
 
@@ -74,4 +76,4 @@ python -m unittest discover -s tests
 
 ## English
 
-**Azur Lane Painting Restore** reconstructs static paintings and expressions from local game files and exports Spine, Live2D, story and loading assets, and static login images. The Windows x64 ZIP includes a Simplified Chinese desktop app and a CLI. Extract the whole ZIP, launch `PaintingRestore.exe`, and choose the package folder, `files`, or `AssetBundles`. The app can also read built-in assets from an intact `base.apk` in the package folder or its `安装包` subfolder. [Download v2.3.6](https://github.com/kisaki-love/BLHX-painting-restore/releases/tag/v2.3.6)
+**Azur Lane Painting Restore** reconstructs static paintings and expressions from local game files and exports Spine, Live2D, story and loading assets, and static login images. The Windows x64 ZIP includes a Simplified Chinese desktop app and a CLI. Extract the whole ZIP, launch `PaintingRestore.exe`, and choose the package folder, `files`, or `AssetBundles`. The app can also read built-in assets from an intact `base.apk` in the package folder or its `安装包` subfolder. [Download v2.3.8](https://github.com/kisaki-love/BLHX-painting-restore/releases/tag/v2.3.8)

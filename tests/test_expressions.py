@@ -13,6 +13,24 @@ from painting_restore.tasks import Job, execute
 
 
 class ExpressionExportTest(unittest.TestCase):
+    def test_default_face_is_applied_over_opaque_painting(self):
+        base = Image.new("RGBA", (5, 5), "white")
+        explicit = Image.new("RGBA", (2, 2), "blue")
+        numbered = Image.new("RGBA", (2, 2), "red")
+        for ref, expected in ((42, explicit), (0, numbered)):
+            with self.subTest(ref=ref), tempfile.TemporaryDirectory() as folder:
+                path = Path(folder)
+                prefab = SimpleNamespace(layers=["body"], face_rect=(1, 2, 2, 2), face_sprite_pid=ref)
+                job = Job(path / "assets", path / "out", ("ship",), expressions=False)
+                with (patch.object(restore, "read_prefab", return_value=prefab),
+                      patch.object(restore, "composite", return_value=(base.copy(), [])),
+                      patch.object(restore, "load_face_pack", return_value=({"0": numbered, "1": explicit}, {42: explicit})),
+                      patch.object(restore, "align_face") as align):
+                    self.assertEqual(execute(job)[0].status, "成功")
+                    align.assert_not_called()
+                with Image.open(job.output / "ship" / "ship.png") as painting:
+                    self.assertEqual(painting.crop((1, 2, 3, 4)).tobytes(), expected.tobytes())
+
     def test_plan_before_composition(self):
         base = Image.new("RGBA", (5, 5), "white")
         default = Image.new("RGBA", (2, 2), "black")
@@ -20,7 +38,7 @@ class ExpressionExportTest(unittest.TestCase):
         second = first.copy()
         second.putpixel((0, 0), (255, 0, 0, 128))
         faces = [first, default.copy(), first.copy(), second]
-        def compose(prefab, painting, *, probe, **kwargs):
+        def compose(prefab, *, probe, **kwargs):
             probe["hole"] = True
             return base.copy(), []
         with tempfile.TemporaryDirectory() as folder:
@@ -30,7 +48,7 @@ class ExpressionExportTest(unittest.TestCase):
             for filename in ("ship_exp.png", "ship_exp_3.png", "ship_exp_notes.png"):
                 base.save(root / filename)
             with ExitStack() as mocks:
-                prefab = SimpleNamespace(layers=["body"], face_rect=(1, 2, 2, 2))
+                prefab = SimpleNamespace(layers=["body"], face_rect=(1, 2, 2, 2), face_sprite_pid=0)
                 mocks.enter_context(patch.object(restore, "read_prefab", return_value=prefab))
                 mocks.enter_context(patch.object(restore, "composite", side_effect=compose))
                 mocks.enter_context(patch.object(restore, "load_face_pack", return_value=(dict(enumerate(faces)), {})))
