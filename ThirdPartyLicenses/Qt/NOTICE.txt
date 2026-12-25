@@ -1,0 +1,11 @@
+Qt 6.12.1, PySide6 Essentials 6.12.1 and Shiboken6 6.12.1
+Copyright The Qt Company Ltd. and other contributors.
+The Qt shared libraries, Python bindings and plugins are distributed under the GNU Lesser General Public License version 3.
+The libraries and bindings are included as separate DLL and PYD files in _internal. They may be replaced with compatible modified versions for use with this program. The project license does not restrict modification of these components or reverse engineering to debug their modifications.
+
+Corresponding source and build files for Qt 6.12.1:
+https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/
+Source modules include qtbase, qtsvg, qtimageformats and qttranslations.
+PySide6 and Shiboken6 corresponding source and build files:
+https://download.qt.io/official_releases/QtForPython/pyside6/PySide6-6.12.1-src/
+Qt third-party attributions: https://doc.qt.io/qt-6/licenses-used-in-qt.html

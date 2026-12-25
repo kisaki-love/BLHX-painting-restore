@@ -1,0 +1,406 @@
+{
+  "components": [
+    {
+      "bom-ref": "SPDXRef-Package-shiboken6-system-build-tool-CMake-925e112545a1",
+      "name": "CMake",
+      "properties": [
+        {
+          "name": "qt:sbom:entity_type",
+          "value": "SYSTEM_BUILD_TOOL"
+        }
+      ],
+      "type": "library",
+      "version": "4.3.2"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-shiboken6-system-build-tool-CMake-generator-Ninja-925e112545a1",
+      "name": "CMake generator Ninja",
+      "properties": [
+        {
+          "name": "qt:sbom:entity_type",
+          "value": "SYSTEM_BUILD_TOOL"
+        }
+      ],
+      "type": "library",
+      "version": "1.10.2"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-shiboken6-system-3rdparty-CPython-925e112545a1",
+      "cpe": "cpe:2.3:a:python:python:3.14.3:*:*:*:*:*:*:*",
+      "licenses": [
+        {
+          "acknowledgement": "declared",
+          "expression": "PSF-2.0"
+        }
+      ],
+      "name": "CPython",
+      "properties": [
+        {
+          "name": "qt:sbom:entity_type",
+          "value": "SYSTEM_LIBRARY"
+        }
+      ],
+      "type": "library",
+      "version": "3.14.3"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-shiboken6-system-build-tool-CPython-interpreter-925e112545a1",
+      "cpe": "cpe:2.3:a:python:python:3.14.3:*:*:*:*:*:*:*",
+      "licenses": [
+        {
+          "acknowledgement": "declared",
+          "expression": "PSF-2.0"
+        }
+      ],
+      "name": "CPython interpreter",
+      "properties": [
+        {
+          "name": "qt:sbom:entity_type",
+          "value": "SYSTEM_BUILD_TOOL"
+        }
+      ],
+      "type": "library",
+      "version": "3.14.3"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-shiboken6-system-build-tool-Compiler-MSVC-925e112545a1",
+      "name": "Compiler MSVC",
+      "properties": [
+        {
+          "name": "qt:sbom:entity_type",
+          "value": "SYSTEM_BUILD_TOOL"
+        }
+      ],
+      "type": "library",
+      "version": "19.44.35227.0"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-shiboken6-system-build-tool-Linker-MSVC-925e112545a1",
+      "name": "Linker MSVC",
+      "properties": [
+        {
+          "name": "qt:sbom:entity_type",
+          "value": "SYSTEM_BUILD_TOOL"
+        }
+      ],
+      "type": "library",
+      "version": "14.44.35227.0"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-shiboken6-system-3rdparty-NumPy-925e112545a1",
+      "cpe": "cpe:2.3:a:numpy:numpy:2.4.6:*:*:*:*:*:*:*",
+      "name": "NumPy",
+      "properties": [
+        {
+          "name": "qt:sbom:entity_type",
+          "value": "SYSTEM_LIBRARY"
+        }
+      ],
+      "purl": "pkg:pypi/numpy@2.4.6",
+      "type": "library",
+      "version": "2.4.6"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-shiboken6-Shiboken6PackageConfigFiles-925e112545a1",
+      "copyright": "Copyright (C) The Qt Company Ltd. and other contributors.",
+      "cpe": "cpe:2.3:a:qt:qt_for_python:6.12.1:*:*:*:*:*:*:*",
+      "licenses": [
+        {
+          "acknowledgement": "concluded",
+          "expression": "BSD-3-Clause"
+        }
+      ],
+      "name": "Shiboken6PackageConfigFiles",
+      "properties": [
+        {
+          "name": "qt:sbom:entity_type",
+          "value": "CUSTOM_NO_INFIX"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:generic/qt_for_python/qt_for_python-Shiboken6PackageConfigFiles?library_name=Shiboken6PackageConfigFiles&vcs_url=https://code.qt.io/pyside/pyside-setup.git"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:git/code.qt.io/pyside/pyside-setup?library_name=Shiboken6PackageConfigFiles&vcs_url=https://code.qt.io/pyside/pyside-setup.git"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:github/pyside/pyside-setup?library_name=Shiboken6PackageConfigFiles&vcs_url=https://code.qt.io/pyside/pyside-setup.git"
+        }
+      ],
+      "purl": "pkg:pypi/shiboken6?library_name=Shiboken6PackageConfigFiles&vcs_url=https://code.qt.io/pyside/pyside-setup.git",
+      "supplier": {
+        "name": "QtGroup",
+        "url": [
+          "https://qt.io"
+        ]
+      },
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-shiboken6-library-libshiboken-925e112545a1",
+      "copyright": "Copyright (C) The Qt Company Ltd. and other contributors.",
+      "cpe": "cpe:2.3:a:qt:qt_for_python:6.12.1:*:*:*:*:*:*:*",
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "GPL-2.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "GPL-3.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "LGPL-3.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "name": "LicenseRef-Qt-Commercial",
+            "text": {
+              "content": "Licensees holding valid commercial Qt licenses may use this software in\naccordance with the the terms contained in a written agreement between\nyou and The Qt Company. Alternatively, the terms and conditions that were\naccepted by the licensee when buying and/or downloading the\nsoftware do apply.\n\nFor the latest licensing terms and conditions, see https://www.qt.io/terms-conditions.\nFor further information use the contact form at https://www.qt.io/contact-us.\n\n",
+              "contentType": "text/plain"
+            }
+          }
+        }
+      ],
+      "name": "libshiboken",
+      "properties": [
+        {
+          "name": "qt:sbom:entity_type",
+          "value": "LIBRARY"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:generic/qt_for_python/qt_for_python-libshiboken?library_name=libshiboken&vcs_url=https://code.qt.io/pyside/pyside-setup.git#libshiboken"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:git/code.qt.io/pyside/pyside-setup?library_name=libshiboken&vcs_url=https://code.qt.io/pyside/pyside-setup.git#libshiboken"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:github/pyside/pyside-setup?library_name=libshiboken&vcs_url=https://code.qt.io/pyside/pyside-setup.git#libshiboken"
+        }
+      ],
+      "purl": "pkg:pypi/shiboken6?library_name=libshiboken&vcs_url=https://code.qt.io/pyside/pyside-setup.git#libshiboken",
+      "supplier": {
+        "name": "QtGroup",
+        "url": [
+          "https://qt.io"
+        ]
+      },
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-shiboken6-library-shibokenmodule-925e112545a1",
+      "copyright": "Copyright (C) The Qt Company Ltd. and other contributors.",
+      "cpe": "cpe:2.3:a:qt:qt_for_python:6.12.1:*:*:*:*:*:*:*",
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "GPL-2.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "GPL-3.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "LGPL-3.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "name": "LicenseRef-Qt-Commercial",
+            "text": {
+              "content": "Licensees holding valid commercial Qt licenses may use this software in\naccordance with the the terms contained in a written agreement between\nyou and The Qt Company. Alternatively, the terms and conditions that were\naccepted by the licensee when buying and/or downloading the\nsoftware do apply.\n\nFor the latest licensing terms and conditions, see https://www.qt.io/terms-conditions.\nFor further information use the contact form at https://www.qt.io/contact-us.\n\n",
+              "contentType": "text/plain"
+            }
+          }
+        }
+      ],
+      "name": "shibokenmodule",
+      "properties": [
+        {
+          "name": "qt:sbom:entity_type",
+          "value": "LIBRARY"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:generic/qt_for_python/qt_for_python-shibokenmodule?library_name=shibokenmodule&vcs_url=https://code.qt.io/pyside/pyside-setup.git#shibokenmodule"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:git/code.qt.io/pyside/pyside-setup?library_name=shibokenmodule&vcs_url=https://code.qt.io/pyside/pyside-setup.git#shibokenmodule"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:github/pyside/pyside-setup?library_name=shibokenmodule&vcs_url=https://code.qt.io/pyside/pyside-setup.git#shibokenmodule"
+        }
+      ],
+      "purl": "pkg:pypi/shiboken6?library_name=shibokenmodule&vcs_url=https://code.qt.io/pyside/pyside-setup.git#shibokenmodule",
+      "supplier": {
+        "name": "QtGroup",
+        "url": [
+          "https://qt.io"
+        ]
+      },
+      "type": "library",
+      "version": "6.12.1"
+    }
+  ],
+  "dependencies": [
+    {
+      "dependsOn": [
+        "SPDXRef-Package-shiboken6-Shiboken6PackageConfigFiles-925e112545a1",
+        "SPDXRef-Package-shiboken6-library-libshiboken-925e112545a1",
+        "SPDXRef-Package-shiboken6-library-shibokenmodule-925e112545a1",
+        "SPDXRef-Package-shiboken6-system-3rdparty-CPython-925e112545a1",
+        "SPDXRef-Package-shiboken6-system-3rdparty-NumPy-925e112545a1",
+        "SPDXRef-Package-shiboken6-system-build-tool-CMake-925e112545a1",
+        "SPDXRef-Package-shiboken6-system-build-tool-CMake-generator-Ninja-925e112545a1",
+        "SPDXRef-Package-shiboken6-system-build-tool-CPython-interpreter-925e112545a1",
+        "SPDXRef-Package-shiboken6-system-build-tool-Compiler-MSVC-925e112545a1",
+        "SPDXRef-Package-shiboken6-system-build-tool-Linker-MSVC-925e112545a1"
+      ],
+      "ref": "SPDXRef-Package-shiboken6-925e112545a1"
+    },
+    {
+      "ref": "SPDXRef-Package-shiboken6-Shiboken6PackageConfigFiles-925e112545a1"
+    },
+    {
+      "dependsOn": [
+        "SPDXRef-Package-shiboken6-system-3rdparty-CPython-925e112545a1"
+      ],
+      "ref": "SPDXRef-Package-shiboken6-library-libshiboken-925e112545a1"
+    },
+    {
+      "dependsOn": [
+        "SPDXRef-Package-shiboken6-library-libshiboken-925e112545a1",
+        "SPDXRef-Package-shiboken6-system-3rdparty-CPython-925e112545a1"
+      ],
+      "ref": "SPDXRef-Package-shiboken6-library-shibokenmodule-925e112545a1"
+    },
+    {
+      "ref": "SPDXRef-Package-shiboken6-system-3rdparty-CPython-925e112545a1"
+    },
+    {
+      "dependsOn": [
+        "SPDXRef-Package-shiboken6-library-libshiboken-925e112545a1"
+      ],
+      "ref": "SPDXRef-Package-shiboken6-system-3rdparty-NumPy-925e112545a1"
+    },
+    {
+      "dependsOn": [
+        "SPDXRef-Package-shiboken6-925e112545a1"
+      ],
+      "ref": "SPDXRef-Package-shiboken6-system-build-tool-CMake-925e112545a1"
+    },
+    {
+      "dependsOn": [
+        "SPDXRef-Package-shiboken6-925e112545a1"
+      ],
+      "ref": "SPDXRef-Package-shiboken6-system-build-tool-CMake-generator-Ninja-925e112545a1"
+    },
+    {
+      "dependsOn": [
+        "SPDXRef-Package-shiboken6-925e112545a1"
+      ],
+      "ref": "SPDXRef-Package-shiboken6-system-build-tool-CPython-interpreter-925e112545a1"
+    },
+    {
+      "dependsOn": [
+        "SPDXRef-Package-shiboken6-925e112545a1"
+      ],
+      "ref": "SPDXRef-Package-shiboken6-system-build-tool-Compiler-MSVC-925e112545a1"
+    },
+    {
+      "dependsOn": [
+        "SPDXRef-Package-shiboken6-925e112545a1"
+      ],
+      "ref": "SPDXRef-Package-shiboken6-system-build-tool-Linker-MSVC-925e112545a1"
+    }
+  ],
+  "metadata": {
+    "authors": [
+      {
+        "name": "QtGroup"
+      }
+    ],
+    "component": {
+      "bom-ref": "SPDXRef-Package-shiboken6-925e112545a1",
+      "description": "Built by CMake 4.3.2 with Release configuration for Windows (AMD64)\n",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "git://code.qt.io/pyside/pyside-setup.git"
+        }
+      ],
+      "manufacturer": {
+        "name": "QtGroup",
+        "url": [
+          "https://qt.io"
+        ]
+      },
+      "name": "shiboken6",
+      "supplier": {
+        "name": "QtGroup",
+        "url": [
+          "https://qt.io"
+        ]
+      },
+      "type": "framework",
+      "version": "6.12.1"
+    },
+    "lifecycles": [
+      {
+        "phase": "build"
+      }
+    ],
+    "manufacturer": {
+      "name": "QtGroup",
+      "url": [
+        "https://qt.io"
+      ]
+    },
+    "supplier": {
+      "name": "QtGroup",
+      "url": [
+        "https://qt.io"
+      ]
+    },
+    "timestamp": "2026-11-27T09:16:41+00:00",
+    "tools": {
+      "components": [
+        {
+          "description": "Build system tool used to build the project.",
+          "name": "cmake",
+          "type": "application",
+          "version": "4.3.2"
+        }
+      ]
+    }
+  },
+  "serialNumber": "urn:uuid:f4712f43-d4ad-5500-8d38-b07148a65d4d",
+  "version": 1,
+  "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6"
+}

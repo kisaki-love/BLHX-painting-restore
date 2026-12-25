@@ -1,0 +1,12 @@
+# 统一换行符：Windows 脚本用 CRLF，shell/python 用 LF
+* text=auto
+*.sh   text eol=lf
+*.py   text eol=lf
+*.bat  text eol=crlf
+*.cmd  text eol=crlf
+*.md   text eol=lf
+*.txt  text eol=lf
+*.png  binary
+*.yml  text eol=lf
+
+ThirdPartyLicenses/** -text

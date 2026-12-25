@@ -1,0 +1,7 @@
+Wintab API | Qt GUI | Qt 6.12.1
+https://doc.qt.io/qt-6/qtgui-attribution-wintab.html
+
+Copyright 1991-1998 by LCS/Telegraphics.
+
+The text and information contained in this file may be freely used,
+copied, or distributed without compensation or licensing restrictions.

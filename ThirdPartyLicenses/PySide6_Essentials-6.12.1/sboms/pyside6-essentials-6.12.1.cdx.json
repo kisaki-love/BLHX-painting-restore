@@ -1,0 +1,2859 @@
+{
+  "components": [
+    {
+      "bom-ref": "SPDXRef-Package-pyside6-essentials-system-build-tool-CMake-9c2c8de9d238",
+      "name": "CMake",
+      "properties": [
+        {
+          "name": "qt:sbom:entity_type",
+          "value": "SYSTEM_BUILD_TOOL"
+        }
+      ],
+      "type": "library",
+      "version": "4.3.2"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-pyside6-essentials-system-build-tool-CMake-generator-Ninja-9c2c8de9d238",
+      "name": "CMake generator Ninja",
+      "properties": [
+        {
+          "name": "qt:sbom:entity_type",
+          "value": "SYSTEM_BUILD_TOOL"
+        }
+      ],
+      "type": "library",
+      "version": "1.10.2"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-pyside6-essentials-system-3rdparty-CPython-9c2c8de9d238",
+      "cpe": "cpe:2.3:a:python:python:3.14.3:*:*:*:*:*:*:*",
+      "licenses": [
+        {
+          "acknowledgement": "declared",
+          "expression": "PSF-2.0"
+        }
+      ],
+      "name": "CPython",
+      "properties": [
+        {
+          "name": "qt:sbom:entity_type",
+          "value": "SYSTEM_LIBRARY"
+        }
+      ],
+      "type": "library",
+      "version": "3.14.3"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-pyside6-essentials-system-build-tool-CPython-interpreter-9c2c8de9d238",
+      "cpe": "cpe:2.3:a:python:python:3.14.3:*:*:*:*:*:*:*",
+      "licenses": [
+        {
+          "acknowledgement": "declared",
+          "expression": "PSF-2.0"
+        }
+      ],
+      "name": "CPython interpreter",
+      "properties": [
+        {
+          "name": "qt:sbom:entity_type",
+          "value": "SYSTEM_BUILD_TOOL"
+        }
+      ],
+      "type": "library",
+      "version": "3.14.3"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-pyside6-essentials-system-build-tool-Compiler-MSVC-9c2c8de9d238",
+      "name": "Compiler MSVC",
+      "properties": [
+        {
+          "name": "qt:sbom:entity_type",
+          "value": "SYSTEM_BUILD_TOOL"
+        }
+      ],
+      "type": "library",
+      "version": "19.44.35227.0"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-qtbase-qt-module-Concurrent-aac38e9857eb",
+      "externalReferences": [
+        {
+          "type": "bom",
+          "url": "urn:cdx:e1e97b62-3195-5a29-8a15-72c0935ba9a1/1#SPDXRef-Package-qtbase-qt-module-Concurrent-aac38e9857eb"
+        }
+      ],
+      "name": "Concurrent",
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-qtbase-qt-module-Core-aac38e9857eb",
+      "externalReferences": [
+        {
+          "type": "bom",
+          "url": "urn:cdx:e1e97b62-3195-5a29-8a15-72c0935ba9a1/1#SPDXRef-Package-qtbase-qt-module-Core-aac38e9857eb"
+        }
+      ],
+      "name": "Core",
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-qtbase-qt-module-DBus-aac38e9857eb",
+      "externalReferences": [
+        {
+          "type": "bom",
+          "url": "urn:cdx:e1e97b62-3195-5a29-8a15-72c0935ba9a1/1#SPDXRef-Package-qtbase-qt-module-DBus-aac38e9857eb"
+        }
+      ],
+      "name": "DBus",
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-qttools-qt-module-Designer-dff2395c2fb7",
+      "externalReferences": [
+        {
+          "type": "bom",
+          "url": "urn:cdx:b1c0338b-acb7-5175-8245-66bd410f16bb/1#SPDXRef-Package-qttools-qt-module-Designer-dff2395c2fb7"
+        }
+      ],
+      "name": "Designer",
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-qtbase-qt-module-Gui-aac38e9857eb",
+      "externalReferences": [
+        {
+          "type": "bom",
+          "url": "urn:cdx:e1e97b62-3195-5a29-8a15-72c0935ba9a1/1#SPDXRef-Package-qtbase-qt-module-Gui-aac38e9857eb"
+        }
+      ],
+      "name": "Gui",
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-qttools-qt-module-Help-dff2395c2fb7",
+      "externalReferences": [
+        {
+          "type": "bom",
+          "url": "urn:cdx:b1c0338b-acb7-5175-8245-66bd410f16bb/1#SPDXRef-Package-qttools-qt-module-Help-dff2395c2fb7"
+        }
+      ],
+      "name": "Help",
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-qtdeclarative-qt-module-LabsStyleKit-0cdcd0d50ea2",
+      "externalReferences": [
+        {
+          "type": "bom",
+          "url": "urn:cdx:765eb52a-5fb5-5c59-93c2-997e3cb752c7/1#SPDXRef-Package-qtdeclarative-qt-module-LabsStyleKit-0cdcd0d50ea2"
+        }
+      ],
+      "name": "LabsStyleKit",
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-pyside6-essentials-system-build-tool-Linker-MSVC-9c2c8de9d238",
+      "name": "Linker MSVC",
+      "properties": [
+        {
+          "name": "qt:sbom:entity_type",
+          "value": "SYSTEM_BUILD_TOOL"
+        }
+      ],
+      "type": "library",
+      "version": "14.44.35227.0"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-qtbase-qt-module-Network-aac38e9857eb",
+      "externalReferences": [
+        {
+          "type": "bom",
+          "url": "urn:cdx:e1e97b62-3195-5a29-8a15-72c0935ba9a1/1#SPDXRef-Package-qtbase-qt-module-Network-aac38e9857eb"
+        }
+      ],
+      "name": "Network",
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-qtbase-qt-module-OpenGL-aac38e9857eb",
+      "externalReferences": [
+        {
+          "type": "bom",
+          "url": "urn:cdx:e1e97b62-3195-5a29-8a15-72c0935ba9a1/1#SPDXRef-Package-qtbase-qt-module-OpenGL-aac38e9857eb"
+        }
+      ],
+      "name": "OpenGL",
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-qtbase-qt-module-OpenGLWidgets-aac38e9857eb",
+      "externalReferences": [
+        {
+          "type": "bom",
+          "url": "urn:cdx:e1e97b62-3195-5a29-8a15-72c0935ba9a1/1#SPDXRef-Package-qtbase-qt-module-OpenGLWidgets-aac38e9857eb"
+        }
+      ],
+      "name": "OpenGLWidgets",
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-qtbase-qt-module-PlatformCommonInternal-aac38e9857eb",
+      "externalReferences": [
+        {
+          "type": "bom",
+          "url": "urn:cdx:e1e97b62-3195-5a29-8a15-72c0935ba9a1/1#SPDXRef-Package-qtbase-qt-module-PlatformCommonInternal-aac38e9857eb"
+        }
+      ],
+      "name": "PlatformCommonInternal",
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-qtbase-qt-module-PrintSupport-aac38e9857eb",
+      "externalReferences": [
+        {
+          "type": "bom",
+          "url": "urn:cdx:e1e97b62-3195-5a29-8a15-72c0935ba9a1/1#SPDXRef-Package-qtbase-qt-module-PrintSupport-aac38e9857eb"
+        }
+      ],
+      "name": "PrintSupport",
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-pyside6-essentials-PySide6PackageConfigFiles-9c2c8de9d238",
+      "copyright": "Copyright (C) The Qt Company Ltd. and other contributors.",
+      "cpe": "cpe:2.3:a:qt:qt_for_python:6.12.1:*:*:*:*:*:*:*",
+      "licenses": [
+        {
+          "acknowledgement": "concluded",
+          "expression": "BSD-3-Clause"
+        }
+      ],
+      "name": "PySide6PackageConfigFiles",
+      "properties": [
+        {
+          "name": "qt:sbom:entity_type",
+          "value": "CUSTOM_NO_INFIX"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:generic/qt_for_python/qt_for_python-PySide6PackageConfigFiles?library_name=PySide6PackageConfigFiles&vcs_url=https://code.qt.io/pyside/pyside-setup.git"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:git/code.qt.io/pyside/pyside-setup?library_name=PySide6PackageConfigFiles&vcs_url=https://code.qt.io/pyside/pyside-setup.git"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:github/pyside/pyside-setup?library_name=PySide6PackageConfigFiles&vcs_url=https://code.qt.io/pyside/pyside-setup.git"
+        }
+      ],
+      "purl": "pkg:pypi/pyside6-essentials?library_name=PySide6PackageConfigFiles&vcs_url=https://code.qt.io/pyside/pyside-setup.git",
+      "supplier": {
+        "name": "QtGroup",
+        "url": [
+          "https://qt.io"
+        ]
+      },
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-pyside6-essentials-PySide6PackageFiles-9c2c8de9d238",
+      "copyright": "Copyright (C) The Qt Company Ltd. and other contributors.",
+      "cpe": "cpe:2.3:a:qt:qt_for_python:6.12.1:*:*:*:*:*:*:*",
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "GPL-2.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "GPL-3.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "LGPL-3.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "name": "LicenseRef-Qt-Commercial",
+            "text": {
+              "content": "Licensees holding valid commercial Qt licenses may use this software in\naccordance with the the terms contained in a written agreement between\nyou and The Qt Company. Alternatively, the terms and conditions that were\naccepted by the licensee when buying and/or downloading the\nsoftware do apply.\n\nFor the latest licensing terms and conditions, see https://www.qt.io/terms-conditions.\nFor further information use the contact form at https://www.qt.io/contact-us.\n\n",
+              "contentType": "text/plain"
+            }
+          }
+        }
+      ],
+      "name": "PySide6PackageFiles",
+      "properties": [
+        {
+          "name": "qt:sbom:entity_type",
+          "value": "CUSTOM_NO_INFIX"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:generic/qt_for_python/qt_for_python-PySide6PackageFiles?library_name=PySide6PackageFiles&vcs_url=https://code.qt.io/pyside/pyside-setup.git"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:git/code.qt.io/pyside/pyside-setup?library_name=PySide6PackageFiles&vcs_url=https://code.qt.io/pyside/pyside-setup.git"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:github/pyside/pyside-setup?library_name=PySide6PackageFiles&vcs_url=https://code.qt.io/pyside/pyside-setup.git"
+        }
+      ],
+      "purl": "pkg:pypi/pyside6-essentials?library_name=PySide6PackageFiles&vcs_url=https://code.qt.io/pyside/pyside-setup.git",
+      "supplier": {
+        "name": "QtGroup",
+        "url": [
+          "https://qt.io"
+        ]
+      },
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-pyside6-essentials-library-PySidePlugin-9c2c8de9d238",
+      "copyright": "Copyright (C) The Qt Company Ltd. and other contributors.",
+      "cpe": "cpe:2.3:a:qt:qt_for_python:6.12.1:*:*:*:*:*:*:*",
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "GPL-2.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "GPL-3.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "LGPL-3.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "name": "LicenseRef-Qt-Commercial",
+            "text": {
+              "content": "Licensees holding valid commercial Qt licenses may use this software in\naccordance with the the terms contained in a written agreement between\nyou and The Qt Company. Alternatively, the terms and conditions that were\naccepted by the licensee when buying and/or downloading the\nsoftware do apply.\n\nFor the latest licensing terms and conditions, see https://www.qt.io/terms-conditions.\nFor further information use the contact form at https://www.qt.io/contact-us.\n\n",
+              "contentType": "text/plain"
+            }
+          }
+        }
+      ],
+      "name": "PySidePlugin",
+      "properties": [
+        {
+          "name": "qt:sbom:entity_type",
+          "value": "LIBRARY"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:generic/qt_for_python/qt_for_python-PySidePlugin?library_name=PySidePlugin&vcs_url=https://code.qt.io/pyside/pyside-setup.git#plugins/designer"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:git/code.qt.io/pyside/pyside-setup?library_name=PySidePlugin&vcs_url=https://code.qt.io/pyside/pyside-setup.git#plugins/designer"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:github/pyside/pyside-setup?library_name=PySidePlugin&vcs_url=https://code.qt.io/pyside/pyside-setup.git#plugins/designer"
+        }
+      ],
+      "purl": "pkg:pypi/pyside6-essentials?library_name=PySidePlugin&vcs_url=https://code.qt.io/pyside/pyside-setup.git#plugins/designer",
+      "supplier": {
+        "name": "QtGroup",
+        "url": [
+          "https://qt.io"
+        ]
+      },
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-qtdeclarative-qt-module-Qml-0cdcd0d50ea2",
+      "externalReferences": [
+        {
+          "type": "bom",
+          "url": "urn:cdx:765eb52a-5fb5-5c59-93c2-997e3cb752c7/1#SPDXRef-Package-qtdeclarative-qt-module-Qml-0cdcd0d50ea2"
+        }
+      ],
+      "name": "Qml",
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-qtdeclarative-qt-module-QmlIntegration-0cdcd0d50ea2",
+      "externalReferences": [
+        {
+          "type": "bom",
+          "url": "urn:cdx:765eb52a-5fb5-5c59-93c2-997e3cb752c7/1#SPDXRef-Package-qtdeclarative-qt-module-QmlIntegration-0cdcd0d50ea2"
+        }
+      ],
+      "name": "QmlIntegration",
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-pyside6-essentials-library-QtConcurrent-9c2c8de9d238",
+      "copyright": "Copyright (C) The Qt Company Ltd. and other contributors.",
+      "cpe": "cpe:2.3:a:qt:qt_for_python:6.12.1:*:*:*:*:*:*:*",
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "GPL-2.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "GPL-3.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "LGPL-3.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "name": "LicenseRef-Qt-Commercial",
+            "text": {
+              "content": "Licensees holding valid commercial Qt licenses may use this software in\naccordance with the the terms contained in a written agreement between\nyou and The Qt Company. Alternatively, the terms and conditions that were\naccepted by the licensee when buying and/or downloading the\nsoftware do apply.\n\nFor the latest licensing terms and conditions, see https://www.qt.io/terms-conditions.\nFor further information use the contact form at https://www.qt.io/contact-us.\n\n",
+              "contentType": "text/plain"
+            }
+          }
+        }
+      ],
+      "name": "QtConcurrent",
+      "properties": [
+        {
+          "name": "qt:sbom:entity_type",
+          "value": "LIBRARY"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:generic/qt_for_python/qt_for_python-QtConcurrent?library_name=QtConcurrent&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtConcurrent"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:git/code.qt.io/pyside/pyside-setup?library_name=QtConcurrent&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtConcurrent"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:github/pyside/pyside-setup?library_name=QtConcurrent&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtConcurrent"
+        }
+      ],
+      "purl": "pkg:pypi/pyside6-essentials?library_name=QtConcurrent&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtConcurrent",
+      "supplier": {
+        "name": "QtGroup",
+        "url": [
+          "https://qt.io"
+        ]
+      },
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-pyside6-essentials-library-QtCore-9c2c8de9d238",
+      "copyright": "Copyright (C) The Qt Company Ltd. and other contributors.",
+      "cpe": "cpe:2.3:a:qt:qt_for_python:6.12.1:*:*:*:*:*:*:*",
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "GPL-2.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "GPL-3.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "LGPL-3.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "name": "LicenseRef-Qt-Commercial",
+            "text": {
+              "content": "Licensees holding valid commercial Qt licenses may use this software in\naccordance with the the terms contained in a written agreement between\nyou and The Qt Company. Alternatively, the terms and conditions that were\naccepted by the licensee when buying and/or downloading the\nsoftware do apply.\n\nFor the latest licensing terms and conditions, see https://www.qt.io/terms-conditions.\nFor further information use the contact form at https://www.qt.io/contact-us.\n\n",
+              "contentType": "text/plain"
+            }
+          }
+        }
+      ],
+      "name": "QtCore",
+      "properties": [
+        {
+          "name": "qt:sbom:entity_type",
+          "value": "LIBRARY"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:generic/qt_for_python/qt_for_python-QtCore?library_name=QtCore&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtCore"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:git/code.qt.io/pyside/pyside-setup?library_name=QtCore&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtCore"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:github/pyside/pyside-setup?library_name=QtCore&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtCore"
+        }
+      ],
+      "purl": "pkg:pypi/pyside6-essentials?library_name=QtCore&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtCore",
+      "supplier": {
+        "name": "QtGroup",
+        "url": [
+          "https://qt.io"
+        ]
+      },
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-pyside6-essentials-library-QtDBus-9c2c8de9d238",
+      "copyright": "Copyright (C) The Qt Company Ltd. and other contributors.",
+      "cpe": "cpe:2.3:a:qt:qt_for_python:6.12.1:*:*:*:*:*:*:*",
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "GPL-2.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "GPL-3.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "LGPL-3.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "name": "LicenseRef-Qt-Commercial",
+            "text": {
+              "content": "Licensees holding valid commercial Qt licenses may use this software in\naccordance with the the terms contained in a written agreement between\nyou and The Qt Company. Alternatively, the terms and conditions that were\naccepted by the licensee when buying and/or downloading the\nsoftware do apply.\n\nFor the latest licensing terms and conditions, see https://www.qt.io/terms-conditions.\nFor further information use the contact form at https://www.qt.io/contact-us.\n\n",
+              "contentType": "text/plain"
+            }
+          }
+        }
+      ],
+      "name": "QtDBus",
+      "properties": [
+        {
+          "name": "qt:sbom:entity_type",
+          "value": "LIBRARY"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:generic/qt_for_python/qt_for_python-QtDBus?library_name=QtDBus&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtDBus"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:git/code.qt.io/pyside/pyside-setup?library_name=QtDBus&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtDBus"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:github/pyside/pyside-setup?library_name=QtDBus&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtDBus"
+        }
+      ],
+      "purl": "pkg:pypi/pyside6-essentials?library_name=QtDBus&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtDBus",
+      "supplier": {
+        "name": "QtGroup",
+        "url": [
+          "https://qt.io"
+        ]
+      },
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-pyside6-essentials-library-QtDesigner-9c2c8de9d238",
+      "copyright": "Copyright (C) The Qt Company Ltd. and other contributors.",
+      "cpe": "cpe:2.3:a:qt:qt_for_python:6.12.1:*:*:*:*:*:*:*",
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "GPL-2.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "GPL-3.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "LGPL-3.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "name": "LicenseRef-Qt-Commercial",
+            "text": {
+              "content": "Licensees holding valid commercial Qt licenses may use this software in\naccordance with the the terms contained in a written agreement between\nyou and The Qt Company. Alternatively, the terms and conditions that were\naccepted by the licensee when buying and/or downloading the\nsoftware do apply.\n\nFor the latest licensing terms and conditions, see https://www.qt.io/terms-conditions.\nFor further information use the contact form at https://www.qt.io/contact-us.\n\n",
+              "contentType": "text/plain"
+            }
+          }
+        }
+      ],
+      "name": "QtDesigner",
+      "properties": [
+        {
+          "name": "qt:sbom:entity_type",
+          "value": "LIBRARY"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:generic/qt_for_python/qt_for_python-QtDesigner?library_name=QtDesigner&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtDesigner"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:git/code.qt.io/pyside/pyside-setup?library_name=QtDesigner&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtDesigner"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:github/pyside/pyside-setup?library_name=QtDesigner&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtDesigner"
+        }
+      ],
+      "purl": "pkg:pypi/pyside6-essentials?library_name=QtDesigner&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtDesigner",
+      "supplier": {
+        "name": "QtGroup",
+        "url": [
+          "https://qt.io"
+        ]
+      },
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-pyside6-essentials-library-QtGui-9c2c8de9d238",
+      "copyright": "Copyright (C) The Qt Company Ltd. and other contributors.",
+      "cpe": "cpe:2.3:a:qt:qt_for_python:6.12.1:*:*:*:*:*:*:*",
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "GPL-2.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "GPL-3.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "LGPL-3.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "name": "LicenseRef-Qt-Commercial",
+            "text": {
+              "content": "Licensees holding valid commercial Qt licenses may use this software in\naccordance with the the terms contained in a written agreement between\nyou and The Qt Company. Alternatively, the terms and conditions that were\naccepted by the licensee when buying and/or downloading the\nsoftware do apply.\n\nFor the latest licensing terms and conditions, see https://www.qt.io/terms-conditions.\nFor further information use the contact form at https://www.qt.io/contact-us.\n\n",
+              "contentType": "text/plain"
+            }
+          }
+        }
+      ],
+      "name": "QtGui",
+      "properties": [
+        {
+          "name": "qt:sbom:entity_type",
+          "value": "LIBRARY"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:generic/qt_for_python/qt_for_python-QtGui?library_name=QtGui&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtGui"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:git/code.qt.io/pyside/pyside-setup?library_name=QtGui&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtGui"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:github/pyside/pyside-setup?library_name=QtGui&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtGui"
+        }
+      ],
+      "purl": "pkg:pypi/pyside6-essentials?library_name=QtGui&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtGui",
+      "supplier": {
+        "name": "QtGroup",
+        "url": [
+          "https://qt.io"
+        ]
+      },
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-pyside6-essentials-library-QtHelp-9c2c8de9d238",
+      "copyright": "Copyright (C) The Qt Company Ltd. and other contributors.",
+      "cpe": "cpe:2.3:a:qt:qt_for_python:6.12.1:*:*:*:*:*:*:*",
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "GPL-2.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "GPL-3.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "LGPL-3.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "name": "LicenseRef-Qt-Commercial",
+            "text": {
+              "content": "Licensees holding valid commercial Qt licenses may use this software in\naccordance with the the terms contained in a written agreement between\nyou and The Qt Company. Alternatively, the terms and conditions that were\naccepted by the licensee when buying and/or downloading the\nsoftware do apply.\n\nFor the latest licensing terms and conditions, see https://www.qt.io/terms-conditions.\nFor further information use the contact form at https://www.qt.io/contact-us.\n\n",
+              "contentType": "text/plain"
+            }
+          }
+        }
+      ],
+      "name": "QtHelp",
+      "properties": [
+        {
+          "name": "qt:sbom:entity_type",
+          "value": "LIBRARY"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:generic/qt_for_python/qt_for_python-QtHelp?library_name=QtHelp&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtHelp"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:git/code.qt.io/pyside/pyside-setup?library_name=QtHelp&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtHelp"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:github/pyside/pyside-setup?library_name=QtHelp&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtHelp"
+        }
+      ],
+      "purl": "pkg:pypi/pyside6-essentials?library_name=QtHelp&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtHelp",
+      "supplier": {
+        "name": "QtGroup",
+        "url": [
+          "https://qt.io"
+        ]
+      },
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-pyside6-essentials-library-QtLabsStyleKit-9c2c8de9d238",
+      "copyright": "Copyright (C) The Qt Company Ltd. and other contributors.",
+      "cpe": "cpe:2.3:a:qt:qt_for_python:6.12.1:*:*:*:*:*:*:*",
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "GPL-2.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "GPL-3.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "LGPL-3.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "name": "LicenseRef-Qt-Commercial",
+            "text": {
+              "content": "Licensees holding valid commercial Qt licenses may use this software in\naccordance with the the terms contained in a written agreement between\nyou and The Qt Company. Alternatively, the terms and conditions that were\naccepted by the licensee when buying and/or downloading the\nsoftware do apply.\n\nFor the latest licensing terms and conditions, see https://www.qt.io/terms-conditions.\nFor further information use the contact form at https://www.qt.io/contact-us.\n\n",
+              "contentType": "text/plain"
+            }
+          }
+        }
+      ],
+      "name": "QtLabsStyleKit",
+      "properties": [
+        {
+          "name": "qt:sbom:entity_type",
+          "value": "LIBRARY"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:generic/qt_for_python/qt_for_python-QtLabsStyleKit?library_name=QtLabsStyleKit&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtLabsStyleKit"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:git/code.qt.io/pyside/pyside-setup?library_name=QtLabsStyleKit&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtLabsStyleKit"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:github/pyside/pyside-setup?library_name=QtLabsStyleKit&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtLabsStyleKit"
+        }
+      ],
+      "purl": "pkg:pypi/pyside6-essentials?library_name=QtLabsStyleKit&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtLabsStyleKit",
+      "supplier": {
+        "name": "QtGroup",
+        "url": [
+          "https://qt.io"
+        ]
+      },
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-pyside6-essentials-library-QtNetwork-9c2c8de9d238",
+      "copyright": "Copyright (C) The Qt Company Ltd. and other contributors.",
+      "cpe": "cpe:2.3:a:qt:qt_for_python:6.12.1:*:*:*:*:*:*:*",
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "GPL-2.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "GPL-3.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "LGPL-3.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "name": "LicenseRef-Qt-Commercial",
+            "text": {
+              "content": "Licensees holding valid commercial Qt licenses may use this software in\naccordance with the the terms contained in a written agreement between\nyou and The Qt Company. Alternatively, the terms and conditions that were\naccepted by the licensee when buying and/or downloading the\nsoftware do apply.\n\nFor the latest licensing terms and conditions, see https://www.qt.io/terms-conditions.\nFor further information use the contact form at https://www.qt.io/contact-us.\n\n",
+              "contentType": "text/plain"
+            }
+          }
+        }
+      ],
+      "name": "QtNetwork",
+      "properties": [
+        {
+          "name": "qt:sbom:entity_type",
+          "value": "LIBRARY"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:generic/qt_for_python/qt_for_python-QtNetwork?library_name=QtNetwork&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtNetwork"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:git/code.qt.io/pyside/pyside-setup?library_name=QtNetwork&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtNetwork"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:github/pyside/pyside-setup?library_name=QtNetwork&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtNetwork"
+        }
+      ],
+      "purl": "pkg:pypi/pyside6-essentials?library_name=QtNetwork&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtNetwork",
+      "supplier": {
+        "name": "QtGroup",
+        "url": [
+          "https://qt.io"
+        ]
+      },
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-pyside6-essentials-library-QtOpenGL-9c2c8de9d238",
+      "copyright": "Copyright (C) The Qt Company Ltd. and other contributors.",
+      "cpe": "cpe:2.3:a:qt:qt_for_python:6.12.1:*:*:*:*:*:*:*",
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "GPL-2.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "GPL-3.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "LGPL-3.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "name": "LicenseRef-Qt-Commercial",
+            "text": {
+              "content": "Licensees holding valid commercial Qt licenses may use this software in\naccordance with the the terms contained in a written agreement between\nyou and The Qt Company. Alternatively, the terms and conditions that were\naccepted by the licensee when buying and/or downloading the\nsoftware do apply.\n\nFor the latest licensing terms and conditions, see https://www.qt.io/terms-conditions.\nFor further information use the contact form at https://www.qt.io/contact-us.\n\n",
+              "contentType": "text/plain"
+            }
+          }
+        }
+      ],
+      "name": "QtOpenGL",
+      "properties": [
+        {
+          "name": "qt:sbom:entity_type",
+          "value": "LIBRARY"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:generic/qt_for_python/qt_for_python-QtOpenGL?library_name=QtOpenGL&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtOpenGL"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:git/code.qt.io/pyside/pyside-setup?library_name=QtOpenGL&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtOpenGL"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:github/pyside/pyside-setup?library_name=QtOpenGL&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtOpenGL"
+        }
+      ],
+      "purl": "pkg:pypi/pyside6-essentials?library_name=QtOpenGL&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtOpenGL",
+      "supplier": {
+        "name": "QtGroup",
+        "url": [
+          "https://qt.io"
+        ]
+      },
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-pyside6-essentials-library-QtOpenGLWidgets-9c2c8de9d238",
+      "copyright": "Copyright (C) The Qt Company Ltd. and other contributors.",
+      "cpe": "cpe:2.3:a:qt:qt_for_python:6.12.1:*:*:*:*:*:*:*",
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "GPL-2.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "GPL-3.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "LGPL-3.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "name": "LicenseRef-Qt-Commercial",
+            "text": {
+              "content": "Licensees holding valid commercial Qt licenses may use this software in\naccordance with the the terms contained in a written agreement between\nyou and The Qt Company. Alternatively, the terms and conditions that were\naccepted by the licensee when buying and/or downloading the\nsoftware do apply.\n\nFor the latest licensing terms and conditions, see https://www.qt.io/terms-conditions.\nFor further information use the contact form at https://www.qt.io/contact-us.\n\n",
+              "contentType": "text/plain"
+            }
+          }
+        }
+      ],
+      "name": "QtOpenGLWidgets",
+      "properties": [
+        {
+          "name": "qt:sbom:entity_type",
+          "value": "LIBRARY"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:generic/qt_for_python/qt_for_python-QtOpenGLWidgets?library_name=QtOpenGLWidgets&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtOpenGLWidgets"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:git/code.qt.io/pyside/pyside-setup?library_name=QtOpenGLWidgets&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtOpenGLWidgets"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:github/pyside/pyside-setup?library_name=QtOpenGLWidgets&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtOpenGLWidgets"
+        }
+      ],
+      "purl": "pkg:pypi/pyside6-essentials?library_name=QtOpenGLWidgets&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtOpenGLWidgets",
+      "supplier": {
+        "name": "QtGroup",
+        "url": [
+          "https://qt.io"
+        ]
+      },
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-pyside6-essentials-library-QtPrintSupport-9c2c8de9d238",
+      "copyright": "Copyright (C) The Qt Company Ltd. and other contributors.",
+      "cpe": "cpe:2.3:a:qt:qt_for_python:6.12.1:*:*:*:*:*:*:*",
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "GPL-2.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "GPL-3.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "LGPL-3.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "name": "LicenseRef-Qt-Commercial",
+            "text": {
+              "content": "Licensees holding valid commercial Qt licenses may use this software in\naccordance with the the terms contained in a written agreement between\nyou and The Qt Company. Alternatively, the terms and conditions that were\naccepted by the licensee when buying and/or downloading the\nsoftware do apply.\n\nFor the latest licensing terms and conditions, see https://www.qt.io/terms-conditions.\nFor further information use the contact form at https://www.qt.io/contact-us.\n\n",
+              "contentType": "text/plain"
+            }
+          }
+        }
+      ],
+      "name": "QtPrintSupport",
+      "properties": [
+        {
+          "name": "qt:sbom:entity_type",
+          "value": "LIBRARY"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:generic/qt_for_python/qt_for_python-QtPrintSupport?library_name=QtPrintSupport&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtPrintSupport"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:git/code.qt.io/pyside/pyside-setup?library_name=QtPrintSupport&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtPrintSupport"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:github/pyside/pyside-setup?library_name=QtPrintSupport&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtPrintSupport"
+        }
+      ],
+      "purl": "pkg:pypi/pyside6-essentials?library_name=QtPrintSupport&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtPrintSupport",
+      "supplier": {
+        "name": "QtGroup",
+        "url": [
+          "https://qt.io"
+        ]
+      },
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-pyside6-essentials-library-QtQml-9c2c8de9d238",
+      "copyright": "Copyright (C) The Qt Company Ltd. and other contributors.",
+      "cpe": "cpe:2.3:a:qt:qt_for_python:6.12.1:*:*:*:*:*:*:*",
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "GPL-2.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "GPL-3.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "LGPL-3.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "name": "LicenseRef-Qt-Commercial",
+            "text": {
+              "content": "Licensees holding valid commercial Qt licenses may use this software in\naccordance with the the terms contained in a written agreement between\nyou and The Qt Company. Alternatively, the terms and conditions that were\naccepted by the licensee when buying and/or downloading the\nsoftware do apply.\n\nFor the latest licensing terms and conditions, see https://www.qt.io/terms-conditions.\nFor further information use the contact form at https://www.qt.io/contact-us.\n\n",
+              "contentType": "text/plain"
+            }
+          }
+        }
+      ],
+      "name": "QtQml",
+      "properties": [
+        {
+          "name": "qt:sbom:entity_type",
+          "value": "LIBRARY"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:generic/qt_for_python/qt_for_python-QtQml?library_name=QtQml&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtQml"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:git/code.qt.io/pyside/pyside-setup?library_name=QtQml&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtQml"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:github/pyside/pyside-setup?library_name=QtQml&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtQml"
+        }
+      ],
+      "purl": "pkg:pypi/pyside6-essentials?library_name=QtQml&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtQml",
+      "supplier": {
+        "name": "QtGroup",
+        "url": [
+          "https://qt.io"
+        ]
+      },
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-pyside6-essentials-library-QtQmlFeatures-9c2c8de9d238",
+      "copyright": "Copyright (C) The Qt Company Ltd. and other contributors.",
+      "cpe": "cpe:2.3:a:qt:qt_for_python:6.12.1:*:*:*:*:*:*:*",
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "GPL-2.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "GPL-3.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "LGPL-3.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "name": "LicenseRef-Qt-Commercial",
+            "text": {
+              "content": "Licensees holding valid commercial Qt licenses may use this software in\naccordance with the the terms contained in a written agreement between\nyou and The Qt Company. Alternatively, the terms and conditions that were\naccepted by the licensee when buying and/or downloading the\nsoftware do apply.\n\nFor the latest licensing terms and conditions, see https://www.qt.io/terms-conditions.\nFor further information use the contact form at https://www.qt.io/contact-us.\n\n",
+              "contentType": "text/plain"
+            }
+          }
+        }
+      ],
+      "name": "QtQmlFeatures",
+      "properties": [
+        {
+          "name": "qt:sbom:entity_type",
+          "value": "LIBRARY"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:generic/qt_for_python/qt_for_python-QtQmlFeatures?library_name=QtQmlFeatures&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtQmlFeatures"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:git/code.qt.io/pyside/pyside-setup?library_name=QtQmlFeatures&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtQmlFeatures"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:github/pyside/pyside-setup?library_name=QtQmlFeatures&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtQmlFeatures"
+        }
+      ],
+      "purl": "pkg:pypi/pyside6-essentials?library_name=QtQmlFeatures&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtQmlFeatures",
+      "supplier": {
+        "name": "QtGroup",
+        "url": [
+          "https://qt.io"
+        ]
+      },
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-pyside6-essentials-library-QtQuick-9c2c8de9d238",
+      "copyright": "Copyright (C) The Qt Company Ltd. and other contributors.",
+      "cpe": "cpe:2.3:a:qt:qt_for_python:6.12.1:*:*:*:*:*:*:*",
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "GPL-2.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "GPL-3.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "LGPL-3.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "name": "LicenseRef-Qt-Commercial",
+            "text": {
+              "content": "Licensees holding valid commercial Qt licenses may use this software in\naccordance with the the terms contained in a written agreement between\nyou and The Qt Company. Alternatively, the terms and conditions that were\naccepted by the licensee when buying and/or downloading the\nsoftware do apply.\n\nFor the latest licensing terms and conditions, see https://www.qt.io/terms-conditions.\nFor further information use the contact form at https://www.qt.io/contact-us.\n\n",
+              "contentType": "text/plain"
+            }
+          }
+        }
+      ],
+      "name": "QtQuick",
+      "properties": [
+        {
+          "name": "qt:sbom:entity_type",
+          "value": "LIBRARY"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:generic/qt_for_python/qt_for_python-QtQuick?library_name=QtQuick&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtQuick"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:git/code.qt.io/pyside/pyside-setup?library_name=QtQuick&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtQuick"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:github/pyside/pyside-setup?library_name=QtQuick&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtQuick"
+        }
+      ],
+      "purl": "pkg:pypi/pyside6-essentials?library_name=QtQuick&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtQuick",
+      "supplier": {
+        "name": "QtGroup",
+        "url": [
+          "https://qt.io"
+        ]
+      },
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-pyside6-essentials-library-QtQuickControls2-9c2c8de9d238",
+      "copyright": "Copyright (C) The Qt Company Ltd. and other contributors.",
+      "cpe": "cpe:2.3:a:qt:qt_for_python:6.12.1:*:*:*:*:*:*:*",
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "GPL-2.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "GPL-3.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "LGPL-3.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "name": "LicenseRef-Qt-Commercial",
+            "text": {
+              "content": "Licensees holding valid commercial Qt licenses may use this software in\naccordance with the the terms contained in a written agreement between\nyou and The Qt Company. Alternatively, the terms and conditions that were\naccepted by the licensee when buying and/or downloading the\nsoftware do apply.\n\nFor the latest licensing terms and conditions, see https://www.qt.io/terms-conditions.\nFor further information use the contact form at https://www.qt.io/contact-us.\n\n",
+              "contentType": "text/plain"
+            }
+          }
+        }
+      ],
+      "name": "QtQuickControls2",
+      "properties": [
+        {
+          "name": "qt:sbom:entity_type",
+          "value": "LIBRARY"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:generic/qt_for_python/qt_for_python-QtQuickControls2?library_name=QtQuickControls2&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtQuickControls2"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:git/code.qt.io/pyside/pyside-setup?library_name=QtQuickControls2&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtQuickControls2"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:github/pyside/pyside-setup?library_name=QtQuickControls2&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtQuickControls2"
+        }
+      ],
+      "purl": "pkg:pypi/pyside6-essentials?library_name=QtQuickControls2&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtQuickControls2",
+      "supplier": {
+        "name": "QtGroup",
+        "url": [
+          "https://qt.io"
+        ]
+      },
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-pyside6-essentials-library-QtQuickTest-9c2c8de9d238",
+      "copyright": "Copyright (C) The Qt Company Ltd. and other contributors.",
+      "cpe": "cpe:2.3:a:qt:qt_for_python:6.12.1:*:*:*:*:*:*:*",
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "GPL-2.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "GPL-3.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "LGPL-3.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "name": "LicenseRef-Qt-Commercial",
+            "text": {
+              "content": "Licensees holding valid commercial Qt licenses may use this software in\naccordance with the the terms contained in a written agreement between\nyou and The Qt Company. Alternatively, the terms and conditions that were\naccepted by the licensee when buying and/or downloading the\nsoftware do apply.\n\nFor the latest licensing terms and conditions, see https://www.qt.io/terms-conditions.\nFor further information use the contact form at https://www.qt.io/contact-us.\n\n",
+              "contentType": "text/plain"
+            }
+          }
+        }
+      ],
+      "name": "QtQuickTest",
+      "properties": [
+        {
+          "name": "qt:sbom:entity_type",
+          "value": "LIBRARY"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:generic/qt_for_python/qt_for_python-QtQuickTest?library_name=QtQuickTest&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtQuickTest"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:git/code.qt.io/pyside/pyside-setup?library_name=QtQuickTest&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtQuickTest"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:github/pyside/pyside-setup?library_name=QtQuickTest&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtQuickTest"
+        }
+      ],
+      "purl": "pkg:pypi/pyside6-essentials?library_name=QtQuickTest&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtQuickTest",
+      "supplier": {
+        "name": "QtGroup",
+        "url": [
+          "https://qt.io"
+        ]
+      },
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-pyside6-essentials-library-QtQuickWidgets-9c2c8de9d238",
+      "copyright": "Copyright (C) The Qt Company Ltd. and other contributors.",
+      "cpe": "cpe:2.3:a:qt:qt_for_python:6.12.1:*:*:*:*:*:*:*",
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "GPL-2.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "GPL-3.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "LGPL-3.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "name": "LicenseRef-Qt-Commercial",
+            "text": {
+              "content": "Licensees holding valid commercial Qt licenses may use this software in\naccordance with the the terms contained in a written agreement between\nyou and The Qt Company. Alternatively, the terms and conditions that were\naccepted by the licensee when buying and/or downloading the\nsoftware do apply.\n\nFor the latest licensing terms and conditions, see https://www.qt.io/terms-conditions.\nFor further information use the contact form at https://www.qt.io/contact-us.\n\n",
+              "contentType": "text/plain"
+            }
+          }
+        }
+      ],
+      "name": "QtQuickWidgets",
+      "properties": [
+        {
+          "name": "qt:sbom:entity_type",
+          "value": "LIBRARY"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:generic/qt_for_python/qt_for_python-QtQuickWidgets?library_name=QtQuickWidgets&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtQuickWidgets"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:git/code.qt.io/pyside/pyside-setup?library_name=QtQuickWidgets&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtQuickWidgets"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:github/pyside/pyside-setup?library_name=QtQuickWidgets&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtQuickWidgets"
+        }
+      ],
+      "purl": "pkg:pypi/pyside6-essentials?library_name=QtQuickWidgets&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtQuickWidgets",
+      "supplier": {
+        "name": "QtGroup",
+        "url": [
+          "https://qt.io"
+        ]
+      },
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-pyside6-essentials-library-QtSql-9c2c8de9d238",
+      "copyright": "Copyright (C) The Qt Company Ltd. and other contributors.",
+      "cpe": "cpe:2.3:a:qt:qt_for_python:6.12.1:*:*:*:*:*:*:*",
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "GPL-2.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "GPL-3.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "LGPL-3.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "name": "LicenseRef-Qt-Commercial",
+            "text": {
+              "content": "Licensees holding valid commercial Qt licenses may use this software in\naccordance with the the terms contained in a written agreement between\nyou and The Qt Company. Alternatively, the terms and conditions that were\naccepted by the licensee when buying and/or downloading the\nsoftware do apply.\n\nFor the latest licensing terms and conditions, see https://www.qt.io/terms-conditions.\nFor further information use the contact form at https://www.qt.io/contact-us.\n\n",
+              "contentType": "text/plain"
+            }
+          }
+        }
+      ],
+      "name": "QtSql",
+      "properties": [
+        {
+          "name": "qt:sbom:entity_type",
+          "value": "LIBRARY"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:generic/qt_for_python/qt_for_python-QtSql?library_name=QtSql&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtSql"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:git/code.qt.io/pyside/pyside-setup?library_name=QtSql&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtSql"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:github/pyside/pyside-setup?library_name=QtSql&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtSql"
+        }
+      ],
+      "purl": "pkg:pypi/pyside6-essentials?library_name=QtSql&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtSql",
+      "supplier": {
+        "name": "QtGroup",
+        "url": [
+          "https://qt.io"
+        ]
+      },
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-pyside6-essentials-library-QtSvg-9c2c8de9d238",
+      "copyright": "Copyright (C) The Qt Company Ltd. and other contributors.",
+      "cpe": "cpe:2.3:a:qt:qt_for_python:6.12.1:*:*:*:*:*:*:*",
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "GPL-2.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "GPL-3.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "LGPL-3.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "name": "LicenseRef-Qt-Commercial",
+            "text": {
+              "content": "Licensees holding valid commercial Qt licenses may use this software in\naccordance with the the terms contained in a written agreement between\nyou and The Qt Company. Alternatively, the terms and conditions that were\naccepted by the licensee when buying and/or downloading the\nsoftware do apply.\n\nFor the latest licensing terms and conditions, see https://www.qt.io/terms-conditions.\nFor further information use the contact form at https://www.qt.io/contact-us.\n\n",
+              "contentType": "text/plain"
+            }
+          }
+        }
+      ],
+      "name": "QtSvg",
+      "properties": [
+        {
+          "name": "qt:sbom:entity_type",
+          "value": "LIBRARY"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:generic/qt_for_python/qt_for_python-QtSvg?library_name=QtSvg&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtSvg"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:git/code.qt.io/pyside/pyside-setup?library_name=QtSvg&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtSvg"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:github/pyside/pyside-setup?library_name=QtSvg&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtSvg"
+        }
+      ],
+      "purl": "pkg:pypi/pyside6-essentials?library_name=QtSvg&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtSvg",
+      "supplier": {
+        "name": "QtGroup",
+        "url": [
+          "https://qt.io"
+        ]
+      },
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-pyside6-essentials-library-QtSvgWidgets-9c2c8de9d238",
+      "copyright": "Copyright (C) The Qt Company Ltd. and other contributors.",
+      "cpe": "cpe:2.3:a:qt:qt_for_python:6.12.1:*:*:*:*:*:*:*",
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "GPL-2.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "GPL-3.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "LGPL-3.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "name": "LicenseRef-Qt-Commercial",
+            "text": {
+              "content": "Licensees holding valid commercial Qt licenses may use this software in\naccordance with the the terms contained in a written agreement between\nyou and The Qt Company. Alternatively, the terms and conditions that were\naccepted by the licensee when buying and/or downloading the\nsoftware do apply.\n\nFor the latest licensing terms and conditions, see https://www.qt.io/terms-conditions.\nFor further information use the contact form at https://www.qt.io/contact-us.\n\n",
+              "contentType": "text/plain"
+            }
+          }
+        }
+      ],
+      "name": "QtSvgWidgets",
+      "properties": [
+        {
+          "name": "qt:sbom:entity_type",
+          "value": "LIBRARY"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:generic/qt_for_python/qt_for_python-QtSvgWidgets?library_name=QtSvgWidgets&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtSvgWidgets"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:git/code.qt.io/pyside/pyside-setup?library_name=QtSvgWidgets&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtSvgWidgets"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:github/pyside/pyside-setup?library_name=QtSvgWidgets&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtSvgWidgets"
+        }
+      ],
+      "purl": "pkg:pypi/pyside6-essentials?library_name=QtSvgWidgets&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtSvgWidgets",
+      "supplier": {
+        "name": "QtGroup",
+        "url": [
+          "https://qt.io"
+        ]
+      },
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-pyside6-essentials-library-QtTest-9c2c8de9d238",
+      "copyright": "Copyright (C) The Qt Company Ltd. and other contributors.",
+      "cpe": "cpe:2.3:a:qt:qt_for_python:6.12.1:*:*:*:*:*:*:*",
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "GPL-2.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "GPL-3.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "LGPL-3.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "name": "LicenseRef-Qt-Commercial",
+            "text": {
+              "content": "Licensees holding valid commercial Qt licenses may use this software in\naccordance with the the terms contained in a written agreement between\nyou and The Qt Company. Alternatively, the terms and conditions that were\naccepted by the licensee when buying and/or downloading the\nsoftware do apply.\n\nFor the latest licensing terms and conditions, see https://www.qt.io/terms-conditions.\nFor further information use the contact form at https://www.qt.io/contact-us.\n\n",
+              "contentType": "text/plain"
+            }
+          }
+        }
+      ],
+      "name": "QtTest",
+      "properties": [
+        {
+          "name": "qt:sbom:entity_type",
+          "value": "LIBRARY"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:generic/qt_for_python/qt_for_python-QtTest?library_name=QtTest&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtTest"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:git/code.qt.io/pyside/pyside-setup?library_name=QtTest&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtTest"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:github/pyside/pyside-setup?library_name=QtTest&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtTest"
+        }
+      ],
+      "purl": "pkg:pypi/pyside6-essentials?library_name=QtTest&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtTest",
+      "supplier": {
+        "name": "QtGroup",
+        "url": [
+          "https://qt.io"
+        ]
+      },
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-pyside6-essentials-library-QtUiTools-9c2c8de9d238",
+      "copyright": "Copyright (C) The Qt Company Ltd. and other contributors.",
+      "cpe": "cpe:2.3:a:qt:qt_for_python:6.12.1:*:*:*:*:*:*:*",
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "GPL-2.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "GPL-3.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "LGPL-3.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "name": "LicenseRef-Qt-Commercial",
+            "text": {
+              "content": "Licensees holding valid commercial Qt licenses may use this software in\naccordance with the the terms contained in a written agreement between\nyou and The Qt Company. Alternatively, the terms and conditions that were\naccepted by the licensee when buying and/or downloading the\nsoftware do apply.\n\nFor the latest licensing terms and conditions, see https://www.qt.io/terms-conditions.\nFor further information use the contact form at https://www.qt.io/contact-us.\n\n",
+              "contentType": "text/plain"
+            }
+          }
+        }
+      ],
+      "name": "QtUiTools",
+      "properties": [
+        {
+          "name": "qt:sbom:entity_type",
+          "value": "LIBRARY"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:generic/qt_for_python/qt_for_python-QtUiTools?library_name=QtUiTools&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtUiTools"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:git/code.qt.io/pyside/pyside-setup?library_name=QtUiTools&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtUiTools"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:github/pyside/pyside-setup?library_name=QtUiTools&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtUiTools"
+        }
+      ],
+      "purl": "pkg:pypi/pyside6-essentials?library_name=QtUiTools&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtUiTools",
+      "supplier": {
+        "name": "QtGroup",
+        "url": [
+          "https://qt.io"
+        ]
+      },
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-pyside6-essentials-library-QtWidgets-9c2c8de9d238",
+      "copyright": "Copyright (C) The Qt Company Ltd. and other contributors.",
+      "cpe": "cpe:2.3:a:qt:qt_for_python:6.12.1:*:*:*:*:*:*:*",
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "GPL-2.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "GPL-3.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "LGPL-3.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "name": "LicenseRef-Qt-Commercial",
+            "text": {
+              "content": "Licensees holding valid commercial Qt licenses may use this software in\naccordance with the the terms contained in a written agreement between\nyou and The Qt Company. Alternatively, the terms and conditions that were\naccepted by the licensee when buying and/or downloading the\nsoftware do apply.\n\nFor the latest licensing terms and conditions, see https://www.qt.io/terms-conditions.\nFor further information use the contact form at https://www.qt.io/contact-us.\n\n",
+              "contentType": "text/plain"
+            }
+          }
+        }
+      ],
+      "name": "QtWidgets",
+      "properties": [
+        {
+          "name": "qt:sbom:entity_type",
+          "value": "LIBRARY"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:generic/qt_for_python/qt_for_python-QtWidgets?library_name=QtWidgets&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtWidgets"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:git/code.qt.io/pyside/pyside-setup?library_name=QtWidgets&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtWidgets"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:github/pyside/pyside-setup?library_name=QtWidgets&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtWidgets"
+        }
+      ],
+      "purl": "pkg:pypi/pyside6-essentials?library_name=QtWidgets&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtWidgets",
+      "supplier": {
+        "name": "QtGroup",
+        "url": [
+          "https://qt.io"
+        ]
+      },
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-pyside6-essentials-library-QtXml-9c2c8de9d238",
+      "copyright": "Copyright (C) The Qt Company Ltd. and other contributors.",
+      "cpe": "cpe:2.3:a:qt:qt_for_python:6.12.1:*:*:*:*:*:*:*",
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "GPL-2.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "GPL-3.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "LGPL-3.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "name": "LicenseRef-Qt-Commercial",
+            "text": {
+              "content": "Licensees holding valid commercial Qt licenses may use this software in\naccordance with the the terms contained in a written agreement between\nyou and The Qt Company. Alternatively, the terms and conditions that were\naccepted by the licensee when buying and/or downloading the\nsoftware do apply.\n\nFor the latest licensing terms and conditions, see https://www.qt.io/terms-conditions.\nFor further information use the contact form at https://www.qt.io/contact-us.\n\n",
+              "contentType": "text/plain"
+            }
+          }
+        }
+      ],
+      "name": "QtXml",
+      "properties": [
+        {
+          "name": "qt:sbom:entity_type",
+          "value": "LIBRARY"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:generic/qt_for_python/qt_for_python-QtXml?library_name=QtXml&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtXml"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:git/code.qt.io/pyside/pyside-setup?library_name=QtXml&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtXml"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:github/pyside/pyside-setup?library_name=QtXml&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtXml"
+        }
+      ],
+      "purl": "pkg:pypi/pyside6-essentials?library_name=QtXml&vcs_url=https://code.qt.io/pyside/pyside-setup.git#PySide6/QtXml",
+      "supplier": {
+        "name": "QtGroup",
+        "url": [
+          "https://qt.io"
+        ]
+      },
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-qtdeclarative-qt-module-Quick-0cdcd0d50ea2",
+      "externalReferences": [
+        {
+          "type": "bom",
+          "url": "urn:cdx:765eb52a-5fb5-5c59-93c2-997e3cb752c7/1#SPDXRef-Package-qtdeclarative-qt-module-Quick-0cdcd0d50ea2"
+        }
+      ],
+      "name": "Quick",
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-qtdeclarative-qt-module-QuickControls2-0cdcd0d50ea2",
+      "externalReferences": [
+        {
+          "type": "bom",
+          "url": "urn:cdx:765eb52a-5fb5-5c59-93c2-997e3cb752c7/1#SPDXRef-Package-qtdeclarative-qt-module-QuickControls2-0cdcd0d50ea2"
+        }
+      ],
+      "name": "QuickControls2",
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-qtdeclarative-qt-module-QuickTest-0cdcd0d50ea2",
+      "externalReferences": [
+        {
+          "type": "bom",
+          "url": "urn:cdx:765eb52a-5fb5-5c59-93c2-997e3cb752c7/1#SPDXRef-Package-qtdeclarative-qt-module-QuickTest-0cdcd0d50ea2"
+        }
+      ],
+      "name": "QuickTest",
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-qtdeclarative-qt-module-QuickWidgets-0cdcd0d50ea2",
+      "externalReferences": [
+        {
+          "type": "bom",
+          "url": "urn:cdx:765eb52a-5fb5-5c59-93c2-997e3cb752c7/1#SPDXRef-Package-qtdeclarative-qt-module-QuickWidgets-0cdcd0d50ea2"
+        }
+      ],
+      "name": "QuickWidgets",
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-qtremoteobjects-qt-module-RemoteObjects-baa463501a11",
+      "externalReferences": [
+        {
+          "type": "bom",
+          "url": "urn:cdx:91cd8616-9e2e-51e0-a717-7bc0aeee24d0/1#SPDXRef-Package-qtremoteobjects-qt-module-RemoteObjects-baa463501a11"
+        }
+      ],
+      "name": "RemoteObjects",
+      "type": "library"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-qtbase-qt-module-Sql-aac38e9857eb",
+      "externalReferences": [
+        {
+          "type": "bom",
+          "url": "urn:cdx:e1e97b62-3195-5a29-8a15-72c0935ba9a1/1#SPDXRef-Package-qtbase-qt-module-Sql-aac38e9857eb"
+        }
+      ],
+      "name": "Sql",
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-qtsvg-qt-module-Svg-b6146037cc17",
+      "externalReferences": [
+        {
+          "type": "bom",
+          "url": "urn:cdx:fe72f3df-fb45-53fb-b227-9b8fcdbc92f1/1#SPDXRef-Package-qtsvg-qt-module-Svg-b6146037cc17"
+        }
+      ],
+      "name": "Svg",
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-qtsvg-qt-module-SvgWidgets-b6146037cc17",
+      "externalReferences": [
+        {
+          "type": "bom",
+          "url": "urn:cdx:fe72f3df-fb45-53fb-b227-9b8fcdbc92f1/1#SPDXRef-Package-qtsvg-qt-module-SvgWidgets-b6146037cc17"
+        }
+      ],
+      "name": "SvgWidgets",
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-qtbase-qt-module-Test-aac38e9857eb",
+      "externalReferences": [
+        {
+          "type": "bom",
+          "url": "urn:cdx:e1e97b62-3195-5a29-8a15-72c0935ba9a1/1#SPDXRef-Package-qtbase-qt-module-Test-aac38e9857eb"
+        }
+      ],
+      "name": "Test",
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-qttools-qt-module-UiPlugin-dff2395c2fb7",
+      "externalReferences": [
+        {
+          "type": "bom",
+          "url": "urn:cdx:b1c0338b-acb7-5175-8245-66bd410f16bb/1#SPDXRef-Package-qttools-qt-module-UiPlugin-dff2395c2fb7"
+        }
+      ],
+      "name": "UiPlugin",
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-qttools-qt-module-UiTools-dff2395c2fb7",
+      "externalReferences": [
+        {
+          "type": "bom",
+          "url": "urn:cdx:b1c0338b-acb7-5175-8245-66bd410f16bb/1#SPDXRef-Package-qttools-qt-module-UiTools-dff2395c2fb7"
+        }
+      ],
+      "name": "UiTools",
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-qtbase-qt-module-Widgets-aac38e9857eb",
+      "externalReferences": [
+        {
+          "type": "bom",
+          "url": "urn:cdx:e1e97b62-3195-5a29-8a15-72c0935ba9a1/1#SPDXRef-Package-qtbase-qt-module-Widgets-aac38e9857eb"
+        }
+      ],
+      "name": "Widgets",
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-qtbase-qt-module-Xml-aac38e9857eb",
+      "externalReferences": [
+        {
+          "type": "bom",
+          "url": "urn:cdx:e1e97b62-3195-5a29-8a15-72c0935ba9a1/1#SPDXRef-Package-qtbase-qt-module-Xml-aac38e9857eb"
+        }
+      ],
+      "name": "Xml",
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-shiboken6-library-libshiboken-925e112545a1",
+      "externalReferences": [
+        {
+          "type": "bom",
+          "url": "urn:cdx:f4712f43-d4ad-5500-8d38-b07148a65d4d/1#SPDXRef-Package-shiboken6-library-libshiboken-925e112545a1"
+        }
+      ],
+      "name": "libshiboken",
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-pyside6-essentials-library-pyside6-9c2c8de9d238",
+      "copyright": "Copyright (C) The Qt Company Ltd. and other contributors.",
+      "cpe": "cpe:2.3:a:qt:qt_for_python:6.12.1:*:*:*:*:*:*:*",
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "GPL-2.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "GPL-3.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "LGPL-3.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "name": "LicenseRef-Qt-Commercial",
+            "text": {
+              "content": "Licensees holding valid commercial Qt licenses may use this software in\naccordance with the the terms contained in a written agreement between\nyou and The Qt Company. Alternatively, the terms and conditions that were\naccepted by the licensee when buying and/or downloading the\nsoftware do apply.\n\nFor the latest licensing terms and conditions, see https://www.qt.io/terms-conditions.\nFor further information use the contact form at https://www.qt.io/contact-us.\n\n",
+              "contentType": "text/plain"
+            }
+          }
+        }
+      ],
+      "name": "pyside6",
+      "properties": [
+        {
+          "name": "qt:sbom:entity_type",
+          "value": "LIBRARY"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:generic/qt_for_python/qt_for_python-pyside6?library_name=pyside6&vcs_url=https://code.qt.io/pyside/pyside-setup.git#libpyside"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:git/code.qt.io/pyside/pyside-setup?library_name=pyside6&vcs_url=https://code.qt.io/pyside/pyside-setup.git#libpyside"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:github/pyside/pyside-setup?library_name=pyside6&vcs_url=https://code.qt.io/pyside/pyside-setup.git#libpyside"
+        }
+      ],
+      "purl": "pkg:pypi/pyside6-essentials?library_name=pyside6&vcs_url=https://code.qt.io/pyside/pyside-setup.git#libpyside",
+      "supplier": {
+        "name": "QtGroup",
+        "url": [
+          "https://qt.io"
+        ]
+      },
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-pyside6-essentials-library-pyside6qml-9c2c8de9d238",
+      "copyright": "Copyright (C) The Qt Company Ltd. and other contributors.",
+      "cpe": "cpe:2.3:a:qt:qt_for_python:6.12.1:*:*:*:*:*:*:*",
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "GPL-2.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "GPL-3.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "LGPL-3.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "name": "LicenseRef-Qt-Commercial",
+            "text": {
+              "content": "Licensees holding valid commercial Qt licenses may use this software in\naccordance with the the terms contained in a written agreement between\nyou and The Qt Company. Alternatively, the terms and conditions that were\naccepted by the licensee when buying and/or downloading the\nsoftware do apply.\n\nFor the latest licensing terms and conditions, see https://www.qt.io/terms-conditions.\nFor further information use the contact form at https://www.qt.io/contact-us.\n\n",
+              "contentType": "text/plain"
+            }
+          }
+        }
+      ],
+      "name": "pyside6qml",
+      "properties": [
+        {
+          "name": "qt:sbom:entity_type",
+          "value": "LIBRARY"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:generic/qt_for_python/qt_for_python-pyside6qml?library_name=pyside6qml&vcs_url=https://code.qt.io/pyside/pyside-setup.git#libpysideqml"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:git/code.qt.io/pyside/pyside-setup?library_name=pyside6qml&vcs_url=https://code.qt.io/pyside/pyside-setup.git#libpysideqml"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:github/pyside/pyside-setup?library_name=pyside6qml&vcs_url=https://code.qt.io/pyside/pyside-setup.git#libpysideqml"
+        }
+      ],
+      "purl": "pkg:pypi/pyside6-essentials?library_name=pyside6qml&vcs_url=https://code.qt.io/pyside/pyside-setup.git#libpysideqml",
+      "supplier": {
+        "name": "QtGroup",
+        "url": [
+          "https://qt.io"
+        ]
+      },
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-pyside6-essentials-library-pyside6remoteobjects-9c2c8de9d238",
+      "copyright": "Copyright (C) The Qt Company Ltd. and other contributors.",
+      "cpe": "cpe:2.3:a:qt:qt_for_python:6.12.1:*:*:*:*:*:*:*",
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "GPL-2.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "GPL-3.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "LGPL-3.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "name": "LicenseRef-Qt-Commercial",
+            "text": {
+              "content": "Licensees holding valid commercial Qt licenses may use this software in\naccordance with the the terms contained in a written agreement between\nyou and The Qt Company. Alternatively, the terms and conditions that were\naccepted by the licensee when buying and/or downloading the\nsoftware do apply.\n\nFor the latest licensing terms and conditions, see https://www.qt.io/terms-conditions.\nFor further information use the contact form at https://www.qt.io/contact-us.\n\n",
+              "contentType": "text/plain"
+            }
+          }
+        }
+      ],
+      "name": "pyside6remoteobjects",
+      "properties": [
+        {
+          "name": "qt:sbom:entity_type",
+          "value": "LIBRARY"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:generic/qt_for_python/qt_for_python-pyside6remoteobjects?library_name=pyside6remoteobjects&vcs_url=https://code.qt.io/pyside/pyside-setup.git#libpysideremoteobjects"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:git/code.qt.io/pyside/pyside-setup?library_name=pyside6remoteobjects&vcs_url=https://code.qt.io/pyside/pyside-setup.git#libpysideremoteobjects"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:github/pyside/pyside-setup?library_name=pyside6remoteobjects&vcs_url=https://code.qt.io/pyside/pyside-setup.git#libpysideremoteobjects"
+        }
+      ],
+      "purl": "pkg:pypi/pyside6-essentials?library_name=pyside6remoteobjects&vcs_url=https://code.qt.io/pyside/pyside-setup.git#libpysideremoteobjects",
+      "supplier": {
+        "name": "QtGroup",
+        "url": [
+          "https://qt.io"
+        ]
+      },
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "SPDXRef-Package-pyside6-essentials-library-uiplugin-9c2c8de9d238",
+      "copyright": "Copyright (C) The Qt Company Ltd. and other contributors.",
+      "cpe": "cpe:2.3:a:qt:qt_for_python:6.12.1:*:*:*:*:*:*:*",
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "GPL-2.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "GPL-3.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "LGPL-3.0-only"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "name": "LicenseRef-Qt-Commercial",
+            "text": {
+              "content": "Licensees holding valid commercial Qt licenses may use this software in\naccordance with the the terms contained in a written agreement between\nyou and The Qt Company. Alternatively, the terms and conditions that were\naccepted by the licensee when buying and/or downloading the\nsoftware do apply.\n\nFor the latest licensing terms and conditions, see https://www.qt.io/terms-conditions.\nFor further information use the contact form at https://www.qt.io/contact-us.\n\n",
+              "contentType": "text/plain"
+            }
+          }
+        }
+      ],
+      "name": "uiplugin",
+      "properties": [
+        {
+          "name": "qt:sbom:entity_type",
+          "value": "LIBRARY"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:generic/qt_for_python/qt_for_python-uiplugin?library_name=uiplugin&vcs_url=https://code.qt.io/pyside/pyside-setup.git#plugins/uitools"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:git/code.qt.io/pyside/pyside-setup?library_name=uiplugin&vcs_url=https://code.qt.io/pyside/pyside-setup.git#plugins/uitools"
+        },
+        {
+          "name": "spdx:external-reference:package-manager:purl",
+          "value": "pkg:github/pyside/pyside-setup?library_name=uiplugin&vcs_url=https://code.qt.io/pyside/pyside-setup.git#plugins/uitools"
+        }
+      ],
+      "purl": "pkg:pypi/pyside6-essentials?library_name=uiplugin&vcs_url=https://code.qt.io/pyside/pyside-setup.git#plugins/uitools",
+      "supplier": {
+        "name": "QtGroup",
+        "url": [
+          "https://qt.io"
+        ]
+      },
+      "type": "library",
+      "version": "6.12.1"
+    }
+  ],
+  "dependencies": [
+    {
+      "dependsOn": [
+        "SPDXRef-Package-pyside6-essentials-PySide6PackageConfigFiles-9c2c8de9d238",
+        "SPDXRef-Package-pyside6-essentials-PySide6PackageFiles-9c2c8de9d238",
+        "SPDXRef-Package-pyside6-essentials-library-PySidePlugin-9c2c8de9d238",
+        "SPDXRef-Package-pyside6-essentials-library-QtConcurrent-9c2c8de9d238",
+        "SPDXRef-Package-pyside6-essentials-library-QtCore-9c2c8de9d238",
+        "SPDXRef-Package-pyside6-essentials-library-QtDBus-9c2c8de9d238",
+        "SPDXRef-Package-pyside6-essentials-library-QtDesigner-9c2c8de9d238",
+        "SPDXRef-Package-pyside6-essentials-library-QtGui-9c2c8de9d238",
+        "SPDXRef-Package-pyside6-essentials-library-QtHelp-9c2c8de9d238",
+        "SPDXRef-Package-pyside6-essentials-library-QtLabsStyleKit-9c2c8de9d238",
+        "SPDXRef-Package-pyside6-essentials-library-QtNetwork-9c2c8de9d238",
+        "SPDXRef-Package-pyside6-essentials-library-QtOpenGL-9c2c8de9d238",
+        "SPDXRef-Package-pyside6-essentials-library-QtOpenGLWidgets-9c2c8de9d238",
+        "SPDXRef-Package-pyside6-essentials-library-QtPrintSupport-9c2c8de9d238",
+        "SPDXRef-Package-pyside6-essentials-library-QtQml-9c2c8de9d238",
+        "SPDXRef-Package-pyside6-essentials-library-QtQmlFeatures-9c2c8de9d238",
+        "SPDXRef-Package-pyside6-essentials-library-QtQuick-9c2c8de9d238",
+        "SPDXRef-Package-pyside6-essentials-library-QtQuickControls2-9c2c8de9d238",
+        "SPDXRef-Package-pyside6-essentials-library-QtQuickTest-9c2c8de9d238",
+        "SPDXRef-Package-pyside6-essentials-library-QtQuickWidgets-9c2c8de9d238",
+        "SPDXRef-Package-pyside6-essentials-library-QtSql-9c2c8de9d238",
+        "SPDXRef-Package-pyside6-essentials-library-QtSvg-9c2c8de9d238",
+        "SPDXRef-Package-pyside6-essentials-library-QtSvgWidgets-9c2c8de9d238",
+        "SPDXRef-Package-pyside6-essentials-library-QtTest-9c2c8de9d238",
+        "SPDXRef-Package-pyside6-essentials-library-QtUiTools-9c2c8de9d238",
+        "SPDXRef-Package-pyside6-essentials-library-QtWidgets-9c2c8de9d238",
+        "SPDXRef-Package-pyside6-essentials-library-QtXml-9c2c8de9d238",
+        "SPDXRef-Package-pyside6-essentials-library-pyside6-9c2c8de9d238",
+        "SPDXRef-Package-pyside6-essentials-library-pyside6qml-9c2c8de9d238",
+        "SPDXRef-Package-pyside6-essentials-library-pyside6remoteobjects-9c2c8de9d238",
+        "SPDXRef-Package-pyside6-essentials-library-uiplugin-9c2c8de9d238",
+        "SPDXRef-Package-pyside6-essentials-system-3rdparty-CPython-9c2c8de9d238",
+        "SPDXRef-Package-pyside6-essentials-system-build-tool-CMake-9c2c8de9d238",
+        "SPDXRef-Package-pyside6-essentials-system-build-tool-CMake-generator-Ninja-9c2c8de9d238",
+        "SPDXRef-Package-pyside6-essentials-system-build-tool-CPython-interpreter-9c2c8de9d238",
+        "SPDXRef-Package-pyside6-essentials-system-build-tool-Compiler-MSVC-9c2c8de9d238",
+        "SPDXRef-Package-pyside6-essentials-system-build-tool-Linker-MSVC-9c2c8de9d238"
+      ],
+      "ref": "SPDXRef-Package-pyside6-essentials-9c2c8de9d238"
+    },
+    {
+      "ref": "SPDXRef-Package-pyside6-essentials-PySide6PackageConfigFiles-9c2c8de9d238"
+    },
+    {
+      "ref": "SPDXRef-Package-pyside6-essentials-PySide6PackageFiles-9c2c8de9d238"
+    },
+    {
+      "dependsOn": [
+        "SPDXRef-Package-qtbase-qt-module-Core-aac38e9857eb",
+        "SPDXRef-Package-qtbase-qt-module-Gui-aac38e9857eb",
+        "SPDXRef-Package-qtbase-qt-module-Widgets-aac38e9857eb",
+        "SPDXRef-Package-qttools-qt-module-UiPlugin-dff2395c2fb7"
+      ],
+      "ref": "SPDXRef-Package-pyside6-essentials-library-PySidePlugin-9c2c8de9d238"
+    },
+    {
+      "dependsOn": [
+        "SPDXRef-Package-pyside6-essentials-library-pyside6-9c2c8de9d238",
+        "SPDXRef-Package-pyside6-essentials-system-3rdparty-CPython-9c2c8de9d238",
+        "SPDXRef-Package-qtbase-qt-module-Concurrent-aac38e9857eb",
+        "SPDXRef-Package-shiboken6-library-libshiboken-925e112545a1"
+      ],
+      "ref": "SPDXRef-Package-pyside6-essentials-library-QtConcurrent-9c2c8de9d238"
+    },
+    {
+      "dependsOn": [
+        "SPDXRef-Package-pyside6-essentials-library-pyside6-9c2c8de9d238",
+        "SPDXRef-Package-pyside6-essentials-system-3rdparty-CPython-9c2c8de9d238",
+        "SPDXRef-Package-qtbase-qt-module-Core-aac38e9857eb",
+        "SPDXRef-Package-shiboken6-library-libshiboken-925e112545a1"
+      ],
+      "ref": "SPDXRef-Package-pyside6-essentials-library-QtCore-9c2c8de9d238"
+    },
+    {
+      "dependsOn": [
+        "SPDXRef-Package-pyside6-essentials-library-pyside6-9c2c8de9d238",
+        "SPDXRef-Package-pyside6-essentials-system-3rdparty-CPython-9c2c8de9d238",
+        "SPDXRef-Package-qtbase-qt-module-DBus-aac38e9857eb",
+        "SPDXRef-Package-shiboken6-library-libshiboken-925e112545a1"
+      ],
+      "ref": "SPDXRef-Package-pyside6-essentials-library-QtDBus-9c2c8de9d238"
+    },
+    {
+      "dependsOn": [
+        "SPDXRef-Package-pyside6-essentials-library-pyside6-9c2c8de9d238",
+        "SPDXRef-Package-pyside6-essentials-system-3rdparty-CPython-9c2c8de9d238",
+        "SPDXRef-Package-qttools-qt-module-Designer-dff2395c2fb7",
+        "SPDXRef-Package-shiboken6-library-libshiboken-925e112545a1"
+      ],
+      "ref": "SPDXRef-Package-pyside6-essentials-library-QtDesigner-9c2c8de9d238"
+    },
+    {
+      "dependsOn": [
+        "SPDXRef-Package-pyside6-essentials-library-pyside6-9c2c8de9d238",
+        "SPDXRef-Package-pyside6-essentials-system-3rdparty-CPython-9c2c8de9d238",
+        "SPDXRef-Package-qtbase-qt-module-Gui-aac38e9857eb",
+        "SPDXRef-Package-shiboken6-library-libshiboken-925e112545a1"
+      ],
+      "ref": "SPDXRef-Package-pyside6-essentials-library-QtGui-9c2c8de9d238"
+    },
+    {
+      "dependsOn": [
+        "SPDXRef-Package-pyside6-essentials-library-pyside6-9c2c8de9d238",
+        "SPDXRef-Package-pyside6-essentials-system-3rdparty-CPython-9c2c8de9d238",
+        "SPDXRef-Package-qttools-qt-module-Help-dff2395c2fb7",
+        "SPDXRef-Package-shiboken6-library-libshiboken-925e112545a1"
+      ],
+      "ref": "SPDXRef-Package-pyside6-essentials-library-QtHelp-9c2c8de9d238"
+    },
+    {
+      "dependsOn": [
+        "SPDXRef-Package-pyside6-essentials-library-pyside6-9c2c8de9d238",
+        "SPDXRef-Package-pyside6-essentials-system-3rdparty-CPython-9c2c8de9d238",
+        "SPDXRef-Package-qtdeclarative-qt-module-LabsStyleKit-0cdcd0d50ea2",
+        "SPDXRef-Package-shiboken6-library-libshiboken-925e112545a1"
+      ],
+      "ref": "SPDXRef-Package-pyside6-essentials-library-QtLabsStyleKit-9c2c8de9d238"
+    },
+    {
+      "dependsOn": [
+        "SPDXRef-Package-pyside6-essentials-library-pyside6-9c2c8de9d238",
+        "SPDXRef-Package-pyside6-essentials-system-3rdparty-CPython-9c2c8de9d238",
+        "SPDXRef-Package-qtbase-qt-module-Network-aac38e9857eb",
+        "SPDXRef-Package-shiboken6-library-libshiboken-925e112545a1"
+      ],
+      "ref": "SPDXRef-Package-pyside6-essentials-library-QtNetwork-9c2c8de9d238"
+    },
+    {
+      "dependsOn": [
+        "SPDXRef-Package-pyside6-essentials-library-pyside6-9c2c8de9d238",
+        "SPDXRef-Package-pyside6-essentials-system-3rdparty-CPython-9c2c8de9d238",
+        "SPDXRef-Package-qtbase-qt-module-OpenGL-aac38e9857eb",
+        "SPDXRef-Package-shiboken6-library-libshiboken-925e112545a1"
+      ],
+      "ref": "SPDXRef-Package-pyside6-essentials-library-QtOpenGL-9c2c8de9d238"
+    },
+    {
+      "dependsOn": [
+        "SPDXRef-Package-pyside6-essentials-library-pyside6-9c2c8de9d238",
+        "SPDXRef-Package-pyside6-essentials-system-3rdparty-CPython-9c2c8de9d238",
+        "SPDXRef-Package-qtbase-qt-module-OpenGLWidgets-aac38e9857eb",
+        "SPDXRef-Package-shiboken6-library-libshiboken-925e112545a1"
+      ],
+      "ref": "SPDXRef-Package-pyside6-essentials-library-QtOpenGLWidgets-9c2c8de9d238"
+    },
+    {
+      "dependsOn": [
+        "SPDXRef-Package-pyside6-essentials-library-pyside6-9c2c8de9d238",
+        "SPDXRef-Package-pyside6-essentials-system-3rdparty-CPython-9c2c8de9d238",
+        "SPDXRef-Package-qtbase-qt-module-PrintSupport-aac38e9857eb",
+        "SPDXRef-Package-shiboken6-library-libshiboken-925e112545a1"
+      ],
+      "ref": "SPDXRef-Package-pyside6-essentials-library-QtPrintSupport-9c2c8de9d238"
+    },
+    {
+      "dependsOn": [
+        "SPDXRef-Package-pyside6-essentials-library-pyside6-9c2c8de9d238",
+        "SPDXRef-Package-pyside6-essentials-library-pyside6qml-9c2c8de9d238",
+        "SPDXRef-Package-pyside6-essentials-system-3rdparty-CPython-9c2c8de9d238",
+        "SPDXRef-Package-qtbase-qt-module-Core-aac38e9857eb",
+        "SPDXRef-Package-qtdeclarative-qt-module-Qml-0cdcd0d50ea2",
+        "SPDXRef-Package-qtdeclarative-qt-module-QmlIntegration-0cdcd0d50ea2",
+        "SPDXRef-Package-shiboken6-library-libshiboken-925e112545a1"
+      ],
+      "ref": "SPDXRef-Package-pyside6-essentials-library-QtQml-9c2c8de9d238"
+    },
+    {
+      "dependsOn": [
+        "SPDXRef-Package-pyside6-essentials-library-pyside6qml-9c2c8de9d238",
+        "SPDXRef-Package-pyside6-essentials-system-3rdparty-CPython-9c2c8de9d238",
+        "SPDXRef-Package-shiboken6-library-libshiboken-925e112545a1"
+      ],
+      "ref": "SPDXRef-Package-pyside6-essentials-library-QtQmlFeatures-9c2c8de9d238"
+    },
+    {
+      "dependsOn": [
+        "SPDXRef-Package-pyside6-essentials-library-pyside6-9c2c8de9d238",
+        "SPDXRef-Package-pyside6-essentials-library-pyside6qml-9c2c8de9d238",
+        "SPDXRef-Package-pyside6-essentials-system-3rdparty-CPython-9c2c8de9d238",
+        "SPDXRef-Package-qtbase-qt-module-Core-aac38e9857eb",
+        "SPDXRef-Package-qtdeclarative-qt-module-Quick-0cdcd0d50ea2",
+        "SPDXRef-Package-shiboken6-library-libshiboken-925e112545a1"
+      ],
+      "ref": "SPDXRef-Package-pyside6-essentials-library-QtQuick-9c2c8de9d238"
+    },
+    {
+      "dependsOn": [
+        "SPDXRef-Package-pyside6-essentials-library-pyside6-9c2c8de9d238",
+        "SPDXRef-Package-pyside6-essentials-system-3rdparty-CPython-9c2c8de9d238",
+        "SPDXRef-Package-qtdeclarative-qt-module-QuickControls2-0cdcd0d50ea2",
+        "SPDXRef-Package-shiboken6-library-libshiboken-925e112545a1"
+      ],
+      "ref": "SPDXRef-Package-pyside6-essentials-library-QtQuickControls2-9c2c8de9d238"
+    },
+    {
+      "dependsOn": [
+        "SPDXRef-Package-pyside6-essentials-library-pyside6-9c2c8de9d238",
+        "SPDXRef-Package-pyside6-essentials-system-3rdparty-CPython-9c2c8de9d238",
+        "SPDXRef-Package-qtdeclarative-qt-module-QuickTest-0cdcd0d50ea2",
+        "SPDXRef-Package-shiboken6-library-libshiboken-925e112545a1"
+      ],
+      "ref": "SPDXRef-Package-pyside6-essentials-library-QtQuickTest-9c2c8de9d238"
+    },
+    {
+      "dependsOn": [
+        "SPDXRef-Package-pyside6-essentials-library-pyside6-9c2c8de9d238",
+        "SPDXRef-Package-pyside6-essentials-system-3rdparty-CPython-9c2c8de9d238",
+        "SPDXRef-Package-qtdeclarative-qt-module-QuickWidgets-0cdcd0d50ea2",
+        "SPDXRef-Package-shiboken6-library-libshiboken-925e112545a1"
+      ],
+      "ref": "SPDXRef-Package-pyside6-essentials-library-QtQuickWidgets-9c2c8de9d238"
+    },
+    {
+      "dependsOn": [
+        "SPDXRef-Package-pyside6-essentials-library-pyside6-9c2c8de9d238",
+        "SPDXRef-Package-pyside6-essentials-system-3rdparty-CPython-9c2c8de9d238",
+        "SPDXRef-Package-qtbase-qt-module-Sql-aac38e9857eb",
+        "SPDXRef-Package-qtbase-qt-module-Widgets-aac38e9857eb",
+        "SPDXRef-Package-shiboken6-library-libshiboken-925e112545a1"
+      ],
+      "ref": "SPDXRef-Package-pyside6-essentials-library-QtSql-9c2c8de9d238"
+    },
+    {
+      "dependsOn": [
+        "SPDXRef-Package-pyside6-essentials-library-pyside6-9c2c8de9d238",
+        "SPDXRef-Package-pyside6-essentials-system-3rdparty-CPython-9c2c8de9d238",
+        "SPDXRef-Package-qtsvg-qt-module-Svg-b6146037cc17",
+        "SPDXRef-Package-shiboken6-library-libshiboken-925e112545a1"
+      ],
+      "ref": "SPDXRef-Package-pyside6-essentials-library-QtSvg-9c2c8de9d238"
+    },
+    {
+      "dependsOn": [
+        "SPDXRef-Package-pyside6-essentials-library-pyside6-9c2c8de9d238",
+        "SPDXRef-Package-pyside6-essentials-system-3rdparty-CPython-9c2c8de9d238",
+        "SPDXRef-Package-qtsvg-qt-module-SvgWidgets-b6146037cc17",
+        "SPDXRef-Package-shiboken6-library-libshiboken-925e112545a1"
+      ],
+      "ref": "SPDXRef-Package-pyside6-essentials-library-QtSvgWidgets-9c2c8de9d238"
+    },
+    {
+      "dependsOn": [
+        "SPDXRef-Package-pyside6-essentials-library-pyside6-9c2c8de9d238",
+        "SPDXRef-Package-pyside6-essentials-system-3rdparty-CPython-9c2c8de9d238",
+        "SPDXRef-Package-qtbase-qt-module-Core-aac38e9857eb",
+        "SPDXRef-Package-qtbase-qt-module-Gui-aac38e9857eb",
+        "SPDXRef-Package-qtbase-qt-module-Test-aac38e9857eb",
+        "SPDXRef-Package-qtbase-qt-module-Widgets-aac38e9857eb",
+        "SPDXRef-Package-shiboken6-library-libshiboken-925e112545a1"
+      ],
+      "ref": "SPDXRef-Package-pyside6-essentials-library-QtTest-9c2c8de9d238"
+    },
+    {
+      "dependsOn": [
+        "SPDXRef-Package-pyside6-essentials-library-pyside6-9c2c8de9d238",
+        "SPDXRef-Package-pyside6-essentials-library-uiplugin-9c2c8de9d238",
+        "SPDXRef-Package-pyside6-essentials-system-3rdparty-CPython-9c2c8de9d238",
+        "SPDXRef-Package-qttools-qt-module-UiTools-dff2395c2fb7",
+        "SPDXRef-Package-shiboken6-library-libshiboken-925e112545a1"
+      ],
+      "ref": "SPDXRef-Package-pyside6-essentials-library-QtUiTools-9c2c8de9d238"
+    },
+    {
+      "dependsOn": [
+        "SPDXRef-Package-pyside6-essentials-library-pyside6-9c2c8de9d238",
+        "SPDXRef-Package-pyside6-essentials-system-3rdparty-CPython-9c2c8de9d238",
+        "SPDXRef-Package-qtbase-qt-module-Widgets-aac38e9857eb",
+        "SPDXRef-Package-shiboken6-library-libshiboken-925e112545a1"
+      ],
+      "ref": "SPDXRef-Package-pyside6-essentials-library-QtWidgets-9c2c8de9d238"
+    },
+    {
+      "dependsOn": [
+        "SPDXRef-Package-pyside6-essentials-library-pyside6-9c2c8de9d238",
+        "SPDXRef-Package-pyside6-essentials-system-3rdparty-CPython-9c2c8de9d238",
+        "SPDXRef-Package-qtbase-qt-module-Xml-aac38e9857eb",
+        "SPDXRef-Package-shiboken6-library-libshiboken-925e112545a1"
+      ],
+      "ref": "SPDXRef-Package-pyside6-essentials-library-QtXml-9c2c8de9d238"
+    },
+    {
+      "dependsOn": [
+        "SPDXRef-Package-pyside6-essentials-system-3rdparty-CPython-9c2c8de9d238",
+        "SPDXRef-Package-qtbase-qt-module-Core-aac38e9857eb",
+        "SPDXRef-Package-qtbase-qt-module-PlatformCommonInternal-aac38e9857eb",
+        "SPDXRef-Package-shiboken6-library-libshiboken-925e112545a1"
+      ],
+      "ref": "SPDXRef-Package-pyside6-essentials-library-pyside6-9c2c8de9d238"
+    },
+    {
+      "dependsOn": [
+        "SPDXRef-Package-pyside6-essentials-library-pyside6-9c2c8de9d238",
+        "SPDXRef-Package-pyside6-essentials-system-3rdparty-CPython-9c2c8de9d238",
+        "SPDXRef-Package-qtbase-qt-module-Core-aac38e9857eb",
+        "SPDXRef-Package-qtdeclarative-qt-module-Qml-0cdcd0d50ea2",
+        "SPDXRef-Package-shiboken6-library-libshiboken-925e112545a1"
+      ],
+      "ref": "SPDXRef-Package-pyside6-essentials-library-pyside6qml-9c2c8de9d238"
+    },
+    {
+      "dependsOn": [
+        "SPDXRef-Package-pyside6-essentials-library-pyside6-9c2c8de9d238",
+        "SPDXRef-Package-pyside6-essentials-system-3rdparty-CPython-9c2c8de9d238",
+        "SPDXRef-Package-qtbase-qt-module-Core-aac38e9857eb",
+        "SPDXRef-Package-qtremoteobjects-qt-module-RemoteObjects-baa463501a11",
+        "SPDXRef-Package-shiboken6-library-libshiboken-925e112545a1"
+      ],
+      "ref": "SPDXRef-Package-pyside6-essentials-library-pyside6remoteobjects-9c2c8de9d238"
+    },
+    {
+      "dependsOn": [
+        "SPDXRef-Package-qtbase-qt-module-Core-aac38e9857eb",
+        "SPDXRef-Package-qtbase-qt-module-Gui-aac38e9857eb",
+        "SPDXRef-Package-qtbase-qt-module-Widgets-aac38e9857eb",
+        "SPDXRef-Package-qttools-qt-module-UiPlugin-dff2395c2fb7",
+        "SPDXRef-Package-shiboken6-library-libshiboken-925e112545a1"
+      ],
+      "ref": "SPDXRef-Package-pyside6-essentials-library-uiplugin-9c2c8de9d238"
+    },
+    {
+      "ref": "SPDXRef-Package-pyside6-essentials-system-3rdparty-CPython-9c2c8de9d238"
+    },
+    {
+      "dependsOn": [
+        "SPDXRef-Package-pyside6-essentials-9c2c8de9d238"
+      ],
+      "ref": "SPDXRef-Package-pyside6-essentials-system-build-tool-CMake-9c2c8de9d238"
+    },
+    {
+      "dependsOn": [
+        "SPDXRef-Package-pyside6-essentials-9c2c8de9d238"
+      ],
+      "ref": "SPDXRef-Package-pyside6-essentials-system-build-tool-CMake-generator-Ninja-9c2c8de9d238"
+    },
+    {
+      "dependsOn": [
+        "SPDXRef-Package-pyside6-essentials-9c2c8de9d238"
+      ],
+      "ref": "SPDXRef-Package-pyside6-essentials-system-build-tool-CPython-interpreter-9c2c8de9d238"
+    },
+    {
+      "dependsOn": [
+        "SPDXRef-Package-pyside6-essentials-9c2c8de9d238"
+      ],
+      "ref": "SPDXRef-Package-pyside6-essentials-system-build-tool-Compiler-MSVC-9c2c8de9d238"
+    },
+    {
+      "dependsOn": [
+        "SPDXRef-Package-pyside6-essentials-9c2c8de9d238"
+      ],
+      "ref": "SPDXRef-Package-pyside6-essentials-system-build-tool-Linker-MSVC-9c2c8de9d238"
+    },
+    {
+      "ref": "SPDXRef-Package-qtbase-qt-module-Concurrent-aac38e9857eb"
+    },
+    {
+      "ref": "SPDXRef-Package-qtbase-qt-module-Core-aac38e9857eb"
+    },
+    {
+      "ref": "SPDXRef-Package-qtbase-qt-module-DBus-aac38e9857eb"
+    },
+    {
+      "ref": "SPDXRef-Package-qtbase-qt-module-Gui-aac38e9857eb"
+    },
+    {
+      "ref": "SPDXRef-Package-qtbase-qt-module-Network-aac38e9857eb"
+    },
+    {
+      "ref": "SPDXRef-Package-qtbase-qt-module-OpenGL-aac38e9857eb"
+    },
+    {
+      "ref": "SPDXRef-Package-qtbase-qt-module-OpenGLWidgets-aac38e9857eb"
+    },
+    {
+      "ref": "SPDXRef-Package-qtbase-qt-module-PlatformCommonInternal-aac38e9857eb"
+    },
+    {
+      "ref": "SPDXRef-Package-qtbase-qt-module-PrintSupport-aac38e9857eb"
+    },
+    {
+      "ref": "SPDXRef-Package-qtbase-qt-module-Sql-aac38e9857eb"
+    },
+    {
+      "ref": "SPDXRef-Package-qtbase-qt-module-Test-aac38e9857eb"
+    },
+    {
+      "ref": "SPDXRef-Package-qtbase-qt-module-Widgets-aac38e9857eb"
+    },
+    {
+      "ref": "SPDXRef-Package-qtbase-qt-module-Xml-aac38e9857eb"
+    },
+    {
+      "ref": "SPDXRef-Package-qtdeclarative-qt-module-LabsStyleKit-0cdcd0d50ea2"
+    },
+    {
+      "ref": "SPDXRef-Package-qtdeclarative-qt-module-Qml-0cdcd0d50ea2"
+    },
+    {
+      "ref": "SPDXRef-Package-qtdeclarative-qt-module-QmlIntegration-0cdcd0d50ea2"
+    },
+    {
+      "ref": "SPDXRef-Package-qtdeclarative-qt-module-Quick-0cdcd0d50ea2"
+    },
+    {
+      "ref": "SPDXRef-Package-qtdeclarative-qt-module-QuickControls2-0cdcd0d50ea2"
+    },
+    {
+      "ref": "SPDXRef-Package-qtdeclarative-qt-module-QuickTest-0cdcd0d50ea2"
+    },
+    {
+      "ref": "SPDXRef-Package-qtdeclarative-qt-module-QuickWidgets-0cdcd0d50ea2"
+    },
+    {
+      "ref": "SPDXRef-Package-qtremoteobjects-qt-module-RemoteObjects-baa463501a11"
+    },
+    {
+      "ref": "SPDXRef-Package-qtsvg-qt-module-Svg-b6146037cc17"
+    },
+    {
+      "ref": "SPDXRef-Package-qtsvg-qt-module-SvgWidgets-b6146037cc17"
+    },
+    {
+      "ref": "SPDXRef-Package-qttools-qt-module-Designer-dff2395c2fb7"
+    },
+    {
+      "ref": "SPDXRef-Package-qttools-qt-module-Help-dff2395c2fb7"
+    },
+    {
+      "ref": "SPDXRef-Package-qttools-qt-module-UiPlugin-dff2395c2fb7"
+    },
+    {
+      "ref": "SPDXRef-Package-qttools-qt-module-UiTools-dff2395c2fb7"
+    },
+    {
+      "ref": "SPDXRef-Package-shiboken6-library-libshiboken-925e112545a1"
+    }
+  ],
+  "metadata": {
+    "authors": [
+      {
+        "name": "QtGroup"
+      }
+    ],
+    "component": {
+      "bom-ref": "SPDXRef-Package-pyside6-essentials-9c2c8de9d238",
+      "description": "Built by CMake 4.3.2 with Release configuration for Windows (AMD64)\n",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "git://code.qt.io/pyside/pyside-setup.git"
+        }
+      ],
+      "manufacturer": {
+        "name": "QtGroup",
+        "url": [
+          "https://qt.io"
+        ]
+      },
+      "name": "pyside6-essentials",
+      "supplier": {
+        "name": "QtGroup",
+        "url": [
+          "https://qt.io"
+        ]
+      },
+      "type": "framework",
+      "version": "6.12.1"
+    },
+    "lifecycles": [
+      {
+        "phase": "build"
+      }
+    ],
+    "manufacturer": {
+      "name": "QtGroup",
+      "url": [
+        "https://qt.io"
+      ]
+    },
+    "supplier": {
+      "name": "QtGroup",
+      "url": [
+        "https://qt.io"
+      ]
+    },
+    "timestamp": "2026-11-27T09:16:57+00:00",
+    "tools": {
+      "components": [
+        {
+          "description": "Build system tool used to build the project.",
+          "name": "cmake",
+          "type": "application",
+          "version": "4.3.2"
+        }
+      ]
+    }
+  },
+  "serialNumber": "urn:uuid:999cb796-d5dc-57e8-9e9d-93e2ae0668ae",
+  "version": 1,
+  "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6"
+}

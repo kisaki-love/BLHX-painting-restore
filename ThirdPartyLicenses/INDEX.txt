@@ -1,0 +1,27 @@
+Third-party components in PaintingRestore for Windows x64
+The application's LICENSE applies to project-owned code. Each third-party component is distributed under its respective terms below.
+
+CPython-3.12.16
+MicrosoftVisualCpp
+OpenSSL
+Pillow
+PySide6_Essentials-6.12.1
+Qt
+UnityPy-1.25.4
+archspec-0.2.9
+astc-encoder-py-0.1.12
+attrs-26.1.0
+brotli-1.2.1
+etcpak-0.9.15
+fsspec-2026.9.0
+libffi
+lz4-4.4.5
+numpy-2.5.5
+opencv-python-headless-5.1.0.95
+packaging-26.4
+pillow-13.0.0
+pyinstaller-6.22.3
+setuptools-84.2.1
+shiboken6-6.12.1
+texture2ddecoder-1.0.6
+tpk_ar-0.2.4

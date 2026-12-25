@@ -1,0 +1,6 @@
+Microsoft Visual C++ Runtime v14
+Copyright Microsoft Corporation.
+The Microsoft C/C++ runtime DLLs in _internal retain their original terms.
+
+Official terms: https://visualstudio.microsoft.com/license-terms/vs2022-cruntime/
+Redistribution list: https://learn.microsoft.com/visualstudio/releases/2022/redistribution

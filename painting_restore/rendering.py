@@ -1,0 +1,930 @@
+# -*- coding: utf-8 -*-
+"""
+碧蓝航线 静态立绘还原工具  (Azur Lane Painting Restore)
+=====================================================
+
+原理
+----
+碧蓝航线(painting 目录)中, 一张立绘被拆成若干 AssetBundle:
+
+    painting/<立绘名>          -> 配置包: 内含 Prefab(GameObject 树 + RectTransform)
+                                  决定各图层的位置/缩放/画布尺寸
+    painting/<图层名>_tex      -> 图像包: Texture2D(打散成方块的大图) + Mesh(方块摆放网格)
+
+还原分两步:
+
+1) 图层还原 (Mesh 拼图)
+   每个 Texture2D 是被切成 N 个矩形块拼在一张图集里的. Mesh(obj) 里每个四边形
+   给出 4 个顶点坐标(v, 目标位置) 与 4 个 UV(vt, 在图集中的位置).
+   把每个块按 UV 裁出来贴到对应顶点位置, 即可拼回该图层的完整图像.
+
+2) 图层合成 (Prefab 布局)
+   读配置包里 Prefab 的 GameObject/RectTransform 层级, 按 Unity UI 的锚点规则
+   算出每个 Image 图层在画布中的矩形(origin, size), 画布尺寸 = 根节点 RectTransform
+   的 sizeDelta. 把各图层按其矩形缩放后叠上去即得到完整立绘.
+
+   表情差分: paintingface/<立绘名> 里是若干张 (271x202 之类) 面部贴图,
+   贴到 Prefab 中名为 "face" 的节点矩形上, 就得到 <立绘名>_exp_N.png.
+
+   默认脸由 face 节点的 Sprite 引用或表情包里的 0 号贴图指定。部分立绘
+   把底图的脸部替换为背景，不能单凭透明度判断是否需要贴回默认脸。
+
+依赖: pillow, numpy, UnityPy
+用法: 见 启动工具.bat / README.md
+"""
+
+from __future__ import annotations
+
+import argparse
+import io
+import os
+import re
+import sys
+import tempfile
+import time
+import traceback
+import warnings
+from pathlib import Path
+
+from . import __version__ as VERSION
+from .asset_scope import is_censored_path, is_censored_variant, is_npc_painting
+from .bundle_source import bundle_exists, bundle_input, bundle_names, game_dependencies
+
+try:
+    import numpy as np
+    from PIL import Image, ImageFile
+    ImageFile.LOAD_TRUNCATED_IMAGES = True
+except Exception:  # pragma: no cover
+    print("缺少依赖: pillow / numpy。请先运行 启动工具.bat 自动安装。")
+    raise
+
+# UnityPy 在包内没写版本号时会刷一堆 UnityVersionFallbackWarning, 屏蔽掉(不影响结果)
+warnings.filterwarnings("ignore", message="No valid Unity version found.*")
+try:
+    import UnityPy
+    UnityPy.config.FALLBACK_UNITY_VERSION = "2022.3.0"
+except Exception:  # pragma: no cover
+    pass
+
+try:                       # 表情自动对齐用, 没有也能跑(只是不做纠正)
+    import cv2
+    _HAS_CV2 = True
+except Exception:          # pragma: no cover
+    _HAS_CV2 = False
+
+# ----------------------------------------------------------------------------
+# 常量
+# ----------------------------------------------------------------------------
+APP_TITLE = "Azur Lane Painting Restore"
+
+Y_BIAS = 1  # 与官方还原结果对齐的 1 像素纵向补偿(实测)
+
+# 这些后缀表示附属包(人物/背景/前景等)
+SUB_SUFFIX = re.compile(r"_(n|rw|front|bj\d*|dec|group|face)$", re.I)
+
+# 纯 UI 子树(按钮/商店标签/信息栏等), 不属于立绘画面
+UI_SUBTREE_BAN = {"Touch", "frameContain"}
+LAYER_NAME_BAN = re.compile(r"^shadow", re.I)
+
+RE_V = re.compile(r"^v\s(-?[\d.]+)\s(-?[\d.]+)\s(-?[\d.]+)$")
+RE_VT = re.compile(r"^vt\s([\d.]+)\s([\d.]+)$")
+RE_F = re.compile(r"^f\s(\d+)/\d+/\d+\s(\d+)/\d+/\d+\s(\d+)/\d+/\d+$")
+
+
+def log(*a):
+    print(*a, flush=True)
+
+
+# ============================================================================
+# 一、Mesh 拼图
+# ============================================================================
+def parse_obj(text: str):
+    """解析 obj, 返回 (顶点列表, UV列表, 三角形面列表[3个1based顶点索引])."""
+    vs, vts, faces = [], [], []
+    for line in text.splitlines():
+        line = line.strip()
+        if line.startswith("v "):
+            m = RE_V.match(line)
+            if m:
+                vs.append((float(m.group(1)), float(m.group(2))))
+        elif line.startswith("vt "):
+            m = RE_VT.match(line)
+            if m:
+                vts.append((float(m.group(1)), float(m.group(2))))
+        elif line.startswith("f "):
+            m = RE_F.match(line)
+            if m:
+                faces.append((int(m.group(1)), int(m.group(2)), int(m.group(3))))
+    return vs, vts, faces
+
+
+def restore_layer(tex: Image.Image, obj_text: str, meta: dict | None = None
+                  ) -> Image.Image | None:
+    """用一个 Texture2D + 一个 Mesh(obj 文本) 拼回该图层的完整图像。
+
+    与 AzurLanePaintingExtract 的算法完全一致(已逐像素比对验证)。
+
+    注意: mesh 顶点坐标是**图层原稿的像素坐标**, 其原点 (0,0) 对应 Unity 里
+    该 Image 矩形的左下角。因此拼出的图像还必须让调用方知道 mesh 顶点在
+    自身坐标里的位置(meta), 否则像 baifeng_bj 这种「顶点不贴着原点」的图层
+    会被贴错位置(y 方向整段偏移)。
+    meta 会写入: ymax(顶点最高 y) / ymin / xmax。
+    """
+    vs, vts, faces = parse_obj(obj_text)
+    if not vs or not faces:
+        return None
+
+    W, H = tex.size
+    # UV -> 图集像素坐标 (Unity 的 v 轴向上, PIL 向下, 需翻转)
+    tex_pts = [(round(u * W), round((1.0 - v) * H)) for u, v in vts]
+
+    # obj 顶点 x 为负(Unity 导出习惯), 取绝对值; y 轴翻转到图像坐标
+    ymax = max(y for _, y in vs)
+    draw_pts = [(abs(x), ymax - y) for x, y in vs]
+
+    cw = int(round(max(p[0] for p in draw_pts)))
+    ch = int(round(max(p[1] for p in draw_pts)))
+    if meta is not None:
+        meta["ymax"] = float(ymax)
+        meta["ymin"] = float(min(y for _, y in vs))
+        meta["xmax"] = float(cw)
+    canvas = Image.new("RGBA", (cw, ch), (255, 255, 255, 0))
+
+    for f in faces:
+        dp = [draw_pts[i - 1] for i in f]
+        tp = [tex_pts[i - 1] for i in f]
+        # 图集裁剪区域
+        box = (round(min(p[0] for p in tp)), round(min(p[1] for p in tp)),
+               round(max(p[0] for p in tp)), round(max(p[1] for p in tp)))
+        # 目标位置
+        pos = (round(min(p[0] for p in dp)), round(min(p[1] for p in dp)))
+        block = tex.crop(box)
+        if block.width <= 0 or block.height <= 0:
+            continue
+        canvas.paste(block, pos)  # 直接覆盖粘贴, 与参考实现一致(顺序敏感)
+    return canvas
+
+
+# ============================================================================
+# 二、Prefab 布局计算 (Unity UI / RectTransform)
+# ============================================================================
+def _v2(d):
+    return (float(d.get("x", 0.0)), float(d.get("y", 0.0)))
+
+
+def rect_of(r: dict, parent):
+    """按 Unity UI 锚点规则计算矩形.
+
+    返回 (origin_x, origin_y, w, h); origin 为矩形左下角(Unity 坐标, y 向上).
+    parent 为父节点矩形 (ox, oy, w, h) 或 None(根节点)。
+    """
+    if "m_SizeDelta" not in r:      # 非 RectTransform, 不参与布局
+        return None
+    size = _v2(r["m_SizeDelta"])
+    amin = _v2(r.get("m_AnchorMin", {}))
+    amax = _v2(r.get("m_AnchorMax", {}))
+    piv = _v2(r.get("m_Pivot", {}))
+    apos = _v2(r.get("m_AnchoredPosition", {}))
+    lsc = _v2(r.get("m_LocalScale", {"x": 1.0, "y": 1.0}))
+
+    if parent is None:
+        return (0.0, 0.0, size[0], size[1])
+
+    pox, poy, pw, ph = parent
+    # 锚点拉伸时尺寸 = 父尺寸*锚点差 + sizeDelta
+    w = (amax[0] - amin[0]) * pw + size[0] * lsc[0]
+    h = (amax[1] - amin[1]) * ph + size[1] * lsc[1]
+    # 轴心点(先算 pivot 位置, 再反推左下角原点是参考实现的写法)
+    ppx = (amax[0] - amin[0]) * pw * piv[0] + amin[0] * pw + pox + apos[0]
+    ppy = (amax[1] - amin[1]) * ph * piv[1] + amin[1] * ph + poy + apos[1]
+    return (ppx - piv[0] * w, ppy - piv[1] * h, w, h)
+
+
+# ============================================================================
+# 三、AssetBundle 读取
+# ============================================================================
+def _unitypy():
+    import UnityPy
+    # 少数包没有写入 Unity 版本号, 给个兜底版本
+    try:
+        UnityPy.config.FALLBACK_UNITY_VERSION = "2022.3.0"
+    except Exception:
+        pass
+    return UnityPy
+
+
+class ABNotFound(Exception):
+    pass
+
+
+def _load_ab(path: str):
+    UnityPy = _unitypy()
+    with warnings.catch_warnings():          # 屏蔽 UnityVersionFallbackWarning 刷屏
+        warnings.simplefilter("ignore")
+        env = UnityPy.load(bundle_input(path))
+    objs = {o.path_id: o for o in env.objects}
+    return env, objs
+
+
+def _tt(o):
+    try:
+        return o.read_typetree()
+    except Exception:
+        try:
+            return o.read()
+        except Exception:
+            return None
+
+
+class PaintingPrefab:
+    """一个立绘配置包解析结果: 画布尺寸 + 图层列表 + 表情框。"""
+
+    def __init__(self, name, path):
+        self.name = name
+        self.path = Path(path)
+        self.objects = {}
+        self.bundles = {self.path}
+        self.canvas = (0, 0)
+        self.layers = []      # [{name, rect, raw, order}]
+        self.face_rect = None # (ox, oy, w, h)
+        # 已启用的 face 节点直接引用的默认 Sprite。
+        self.face_sprite_pid = 0
+        # face 节点在层级里的位置(tuple(order)): 用来找它下面那层, 判断脸部是不是洞
+        self.face_order = None
+
+    def __repr__(self):
+        return f"<PaintingPrefab {self.name} canvas={self.canvas} layers={[l['name'] for l in self.layers]}>"
+
+
+def _object_key(obj):
+    return obj.assets_file.name.casefold(), obj.path_id
+
+
+def _reference_key(owner, file_id, path_id):
+    if not path_id:
+        return None
+    if file_id == 0:
+        return owner.assets_file.name.casefold(), path_id
+    externals = owner.assets_file.externals
+    if not 0 < file_id <= len(externals):
+        return None
+    return externals[file_id - 1].path.replace("\\", "/").rsplit("/", 1)[-1].casefold(), path_id
+
+
+def read_prefab(ab_path: str, name: str) -> PaintingPrefab:
+    """解析 painting/<name> 配置包, 得到画布与各图层矩形。"""
+    env, objs = _load_ab(ab_path)
+
+    # 找到根 GameObject: 先同名(忽略大小写), 再退回容器(prefab)指向的对象
+    root_pid = None
+    fallback = []
+    for pid, o in objs.items():
+        if o.type.name != "GameObject":
+            continue
+        d = _tt(o)
+        nm = d.get("m_Name") if isinstance(d, dict) else None
+        if nm is None:
+            continue
+        if nm == name:
+            root_pid = pid
+            break
+        if isinstance(nm, str) and nm.lower() == name.lower() and root_pid is None:
+            root_pid = pid
+        fallback.append((pid, nm))
+    if root_pid is None:
+        # 容器里登记的 prefab 根节点
+        for key, val in getattr(env, "container", {}).items():
+            if key.lower().endswith(".prefab"):
+                pid = val.path_id if hasattr(val, "path_id") else (
+                    val.get("m_PathID") if isinstance(val, dict) else None)
+                if pid in objs:
+                    root_pid = pid
+                    break
+    if root_pid is None:
+        raise ABNotFound(f"{name}: 未找到同名 GameObject(不是立绘配置包)")
+
+    def rects_of(pid):
+        d = _tt(objs[pid]) or {}
+        out = []
+        for c in d.get("m_Component", []):
+            cp = c["component"]["m_PathID"]
+            co = objs.get(cp)
+            if co is not None and co.type.name in ("RectTransform", "Transform"):
+                r = _tt(co)
+                if isinstance(r, dict):
+                    out.append(r)
+        return out
+
+    res = PaintingPrefab(name, ab_path)
+    res.objects.update((_object_key(obj), obj) for obj in env.objects)
+    rootrect = rects_of(root_pid)[0]
+    res.canvas = (int(round(rootrect["m_SizeDelta"]["x"])),
+                  int(round(rootrect["m_SizeDelta"]["y"])))
+    root_rect = (0.0, 0.0,
+                 float(rootrect["m_SizeDelta"]["x"]),
+                 float(rootrect["m_SizeDelta"]["y"]))
+
+    order = [0]
+
+    def walk(pid, parent_rect, depth):
+        d = _tt(objs[pid]) or {}
+        nm = d.get("m_Name")
+        if nm in UI_SUBTREE_BAN or LAYER_NAME_BAN.match(nm or "") or is_censored_variant(nm or ""):
+            return
+        rects = rects_of(pid)
+        rect = rect_of(rects[0], parent_rect) if rects else None
+        eff = rect if rect is not None else parent_rect
+
+        # 取该节点上的 Image 组件(有 m_Sprite 字段且不是 RectTransform)
+        for c in d.get("m_Component", []):
+            cp = c["component"]["m_PathID"]
+            co = objs.get(cp)
+            if co is None or co.type.name != "MonoBehaviour":
+                continue
+            m = _tt(co)
+            if not isinstance(m, dict) or "m_Sprite" not in m or "m_AnchoredPosition" in m:
+                continue
+            sp = m.get("m_Sprite") or {}
+            sp_pid = int(sp.get("m_PathID", 0) or 0)
+            if nm == "face":
+                if res.face_rect is None and rect is not None and min(rect[2:]) > 0:
+                    res.face_rect = rect
+                if sp_pid and d.get("m_IsActive", True) and m.get("m_Enabled", 1) and not res.face_sprite_pid:
+                    res.face_sprite_pid = sp_pid
+                if res.face_order is None:
+                    res.face_order = tuple(order)
+                continue
+            if sp_pid == 0:                     # 空 Sprite
+                continue
+            mesh = m.get("mMesh") or {}
+            raw = m.get("mRawSpriteSize") or {}
+            rec = {
+                "name": nm,
+                "rect": rect,
+                "raw": (float(raw.get("x") or 0), float(raw.get("y") or 0)),
+                "order": tuple(order),
+                "is_face": (nm == "face"),
+                "enabled": int(m.get("m_Enabled", 1)) == 1,
+                "sprite": _reference_key(co, sp.get("m_FileID", 0), sp_pid),
+                "mesh": _reference_key(co, mesh.get("m_FileID", 0), mesh.get("m_PathID", 0)),
+                "has_mesh": bool(mesh.get("m_PathID", 0)),
+            }
+            res.layers.append(rec)
+
+        if rects:
+            for i, ch in enumerate(rects[0].get("m_Children") or []):
+                cpid = ch["m_PathID"]
+                cgo = (_tt(objs[cpid]) or {}).get("m_GameObject", {}).get("m_PathID")
+                if cgo in objs:
+                    order.append(i)
+                    walk(cgo, eff, depth + 1)
+                    order.pop()
+
+    # 按层级顺序遍历, 保证 z 序正确
+    walk(root_pid, None, 0)
+    return res
+
+
+# 图层名对不上包名时要尝试剥掉的"变体后缀"
+_VARIANT_SUF = ("_dark_shadow", "_alter", "_asmr", "_ex", "_wjz",
+                "_doa", "_front", "_bj", "_n", "_h", "_g")
+
+
+def _cand_bases(layer_name, prefab_name):
+    """图层/立绘名对不上 _tex 包名时, 尝试去掉变体后缀后的基础名(按顺序)。"""
+    out = []
+    for nm in (layer_name, prefab_name):
+        if not nm:
+            continue
+        low = str(nm).lower()
+        for suf in _VARIANT_SUF:
+            if low.endswith(suf):
+                b = str(nm)[: -len(suf)]
+                if b and b not in out:
+                    out.append(b)
+        # 变体标记也可能在文件名中间。
+        for suf in _VARIANT_SUF:
+            if suf in low and not low.endswith(suf):
+                idx = low.find(suf)
+                b = str(nm)[:idx] + str(nm)[idx + len(suf):]
+                if b and b not in out:
+                    out.append(b)
+    return out
+
+
+def _layer_paths(pf, layer_name):
+    directory = pf.path.parent
+    stems = (layer_name, pf.name, *_cand_bases(layer_name, pf.name), "touming")
+    for stem in stems:
+        if stem and not any(c in stem for c in "/\\:") and not is_censored_variant(stem):
+            yield directory / (stem + "_tex")
+    if directory.name.casefold() == "painting":
+        for entry in game_dependencies(directory.parent).get(f"painting/{pf.path.name}", ()):
+            parts = entry.split("/")
+            if (len(parts) == 2 and parts[0] == "painting" and parts[1].endswith("_tex")
+                    and not any(c in parts[1] for c in "\\:") and not is_censored_path(entry)):
+                yield directory / parts[1]
+    # Some extracted collections lack the manifest. Check similar bundle names, but
+    # resolve only the exact Unity reference even when the node name is misspelled.
+    prefixes = tuple(stem.casefold() + "_" for stem in stems)
+    letters = sorted(layer_name.casefold())
+    for filename in bundle_names(directory):
+        folded = filename.casefold()
+        if (folded.endswith("_tex") and not is_censored_variant(filename)
+                and (folded.startswith(prefixes) or sorted(folded[:-4]) == letters)):
+            yield directory / filename
+
+
+def _resolve_layer_object(pf, layer_name, key, kind):
+    if key is None:
+        return None
+    if key not in pf.objects:
+        for path in _layer_paths(pf, layer_name):
+            if path in pf.bundles:
+                continue
+            pf.bundles.add(path)
+            if not bundle_exists(path):
+                continue
+            try:
+                env, _ = _load_ab(str(path))
+                for obj in env.objects:
+                    pf.objects.setdefault(_object_key(obj), obj)
+            except Exception as error:
+                log(f"    [警告] 读取 {path.name} 失败: {error}")
+                continue
+            if key in pf.objects:
+                break
+    obj = pf.objects.get(key)
+    return obj if obj is not None and obj.type.name == kind else None
+
+
+def load_layer_assets(pf, layer):
+    """Resolve the layer's Sprite, its texture and the Mesh selected by the prefab."""
+    name = layer["name"]
+    sprite = _resolve_layer_object(pf, name, layer["sprite"], "Sprite")
+    if sprite is None:
+        return None, None, None
+    mesh = _resolve_layer_object(pf, name, layer["mesh"], "Mesh")
+    if layer["has_mesh"] and mesh is None:
+        return None, None, None
+    try:
+        sp = sprite.read()
+        pointer = sp.m_RD.texture
+        key = _reference_key(sprite, pointer.file_id, pointer.path_id)
+        texture = _resolve_layer_object(pf, name, key, "Texture2D")
+        if texture is None:
+            return None, None, None
+        data = texture.read()
+        if is_censored_variant(sp.m_Name or "") or is_censored_variant(data.m_Name or ""):
+            return None, None, None
+        rect = sp.m_Rect
+        return data.image, mesh.read().export() if mesh is not None else None, (rect.x, rect.y, rect.width, rect.height)
+    except Exception as error:
+        log(f"    [警告] 读取 {name} 的图层素材失败: {error}")
+        return None, None, None
+
+
+def sprite_crop(tex: Image.Image, srect):
+    """按 Sprite 的 m_Rect(Unity 左下原点) 裁剪整图。"""
+    if not srect:
+        return tex
+    x, y, w, h = srect
+    W, H = tex.size
+    if w <= 0 or h <= 0 or (w == W and h == H):
+        return tex
+    box = (int(round(x)), int(round(H - y - h)), int(round(x + w)), int(round(H - y)))
+    box = (max(0, box[0]), max(0, box[1]), min(W, box[2]), min(H, box[3]))
+    if box[2] <= box[0] or box[3] <= box[1]:
+        return tex
+    return tex.crop(box)
+
+
+# ============================================================================
+# 四、合成
+# ============================================================================
+def layer_bitmap(pf: PaintingPrefab, L: dict, export_layer=None):
+    """还原单个图层, 返回 (已缩放的图层图, 画布左上角 x, y); 取不到素材返回 None。"""
+    if L["rect"] is None:
+        return None
+    ox, oy, w, h = L["rect"]
+    if w <= 0 or h <= 0:
+        return None
+    tex, obj, srect = load_layer_assets(pf, L)
+    if tex is None:
+        return None
+
+    # 1) 有 Mesh -> 拼图; 无 Mesh -> 贴图本身就是完整图(可能需按 Sprite 裁剪)
+    meta = {}
+    lay = restore_layer(tex, obj, meta) if obj else None
+    rw, rh = L["raw"]
+    if rw > 0 and rh > 0:
+        sw, sh = w / rw, h / rh
+    else:
+        sw, sh = 1.0, 1.0
+
+    if obj is not None and lay is None:
+        return None                       # 图集的 Mesh 无法解析时，原图集不能作为成品
+    if lay is None:                       # 无 Mesh: 按矩形的高度定位原始 Sprite
+        lay = sprite_crop(tex, srect)
+        ytop = float(h)                   # 直接按矩形高度贴(不要再乘 sh, 否则会被推飞出画布)
+    else:
+        # mesh 顶点是「图层原稿」的像素坐标, 原点(0,0) 就是该 Image 矩形的左下角,
+        # 原点之上 ymax 处是图像顶边。所以必须用 ymax 定位, 而不是矩形高度:
+        # 多数图层 ymax≈mRawSpriteSize.y, 与旧公式只差 1~4 像素(看不出来);
+        # 少数图层(baifeng_rw 差 447px, baifeng_bj 差 684px)会整段错位。
+        ytop = float(meta.get("ymax", h)) * sh
+
+    if export_layer is not None:
+        export_layer(L["name"], lay)
+
+    # 2) 缩放到 RectTransform 给出的矩形尺寸
+    dw, dh = int(round(lay.width * sw)), int(round(lay.height * sh))
+    if (dw, dh) != lay.size and dw > 0 and dh > 0:
+        lay = lay.resize((dw, dh), Image.BILINEAR)
+
+    # 3) 画布左上角坐标 (Unity y 向上 -> PIL y 向下)
+    #    ytop = mesh 原点(即矩形左下角)到图像顶边的距离, 它可能大于 rect 高度
+    #    (图层原稿比矩形大, 例如 baifeng_rw / baifeng_bj), 必须按它定位。
+    x = int(round(ox))
+    y = int(round(pf.canvas[1] - oy - ytop)) + Y_BIAS
+    return lay, x, y
+
+
+def _probe_hole(pf: PaintingPrefab, probe: dict, L: dict, lay, x, y):
+    """合成过程中顺手判断"这个图层在 face 矩形处是不是挖了洞"(不额外拼图)。
+
+    判据: 该层在 face 矩形内几乎全透明, 而紧贴矩形外 8px 的一圈明显有内容。
+    """
+    if probe.get("hole") or pf.face_rect is None or pf.face_order is None:
+        return
+    if L["order"] >= pf.face_order:        # 只看 face 节点下面的图层
+        return
+    fx, fy, fw, fh = pf.face_rect
+    fw, fh = int(round(fw)), int(round(fh))
+    if fw < 8 or fh < 8:
+        return
+    pad = 8
+    a = np.asarray(lay.getchannel("A"), dtype=np.float32)
+    if float(a.mean()) < 40:               # 该层本身几乎没内容, 判不了
+        return
+    u0, v0 = int(round(fx)) - x, int(round(pf.canvas[1] - fy - fh)) - y
+    inner = a[max(0, v0):max(0, v0 + fh), max(0, u0):max(0, u0 + fw)]
+    outer = a[max(0, v0 - pad):max(0, v0 + fh + pad),
+              max(0, u0 - pad):max(0, u0 + fw + pad)]
+    if inner.size < 100 or outer.size <= inner.size:
+        return
+    in_m = float(inner.mean())
+    ring = (float(outer.sum()) - float(inner.sum())) / (outer.size - inner.size)
+    if in_m < 40.0 and ring > max(30.0, 3 * in_m):
+        probe["hole"] = True
+        probe["hole_layer"] = L["name"]
+
+
+def composite(pf: PaintingPrefab, face_img: Image.Image | None = None,
+              face_offset=(0, 0), probe: dict | None = None, stage=None, export_layer=None):
+    """把某立绘的所有图层合成为一张完整立绘。
+
+    face_offset: 表情贴图相对 face 节点的额外偏移(由 align_face 得出)
+    probe      : 传入 dict 则顺手检测"脸部是不是挖空的", 结果写入 probe["hole"]
+                 (见 face_is_hole; 复用这一步就不用为了判定再合成一遍)
+    """
+    C = pf.canvas
+    canvas = Image.new("RGBA", C, (255, 255, 255, 0))
+
+    missing = []
+    for L in pf.layers:
+        if stage is not None:
+            stage("合成图层 · " + L["name"])
+        if L["name"] == "face":
+            continue                     # 表情单独处理
+        r = layer_bitmap(pf, L, export_layer)
+        if r is None:
+            if L["rect"] is not None and L["rect"][2] > 0 and L["rect"][3] > 0:
+                missing.append(L["name"])
+            continue
+        lay, x, y = r
+        if probe is not None:
+            _probe_hole(pf, probe, L, lay, x, y)
+        canvas.alpha_composite(lay, (x, y))
+
+    if face_img is not None and pf.face_rect is not None:
+        paste_face(canvas, pf.face_rect, face_img, face_offset)
+    return canvas, missing
+
+
+def paste_face(canvas, rect, face, offset):
+    ox, oy, w, h = rect
+    size = (int(round(w)), int(round(h)))
+    if size != face.size and size[0] > 0:
+        face = face.resize(size, Image.BILINEAR)
+    x = int(round(ox)) + int(offset[0])
+    y = int(round(canvas.height - oy - h)) + Y_BIAS + int(offset[1])
+    canvas.alpha_composite(face, (x, y))
+
+
+def face_is_hole(pf: PaintingPrefab) -> bool:
+    """脸部那块是不是挖空的洞(需要补默认表情)。
+
+    新立绘把脸拆成独立 Sprite, 人物层在脸部**挖了个矩形洞** —— 不补就会露出背景层,
+    看起来像脸上盖了个大白框(其实透出来的是背景)。老立绘脸直接画在人物层里
+    (prefab 的 face 节点引用的 Sprite 另有用处), 这时不能补, 否则会重影。
+
+    这里为了独立判定会完整合成一遍; 主流程请用 composite(..., probe={}) 顺带判定。
+    """
+    probe = {}
+    composite(pf, probe=probe)
+    return bool(probe.get("hole"))
+
+
+# ============================================================================
+# 五、表情差分
+# ============================================================================
+# 表情自动对齐参数
+FA_X = 220          # 横向搜索半径
+FA_Y = 340          # 纵向搜索半径
+FA_GAIN = 0.15      # 最佳位置 NCC 至少要比原位置高这么多才采用(避免误判)
+FA_MIN_NCC = 0.60   # 最佳位置 NCC 下限
+
+
+def _masked_ncc(img, tpl, mask, x, y):
+    """带掩膜的零均值 NCC(单点)。"""
+    h, w = tpl.shape[:2]
+    if x < 0 or y < 0 or x + w > img.shape[1] or y + h > img.shape[0]:
+        return -9.0
+    m = mask.astype(bool)
+    if m.sum() < 300:
+        return -9.0
+    sub = img[y:y + h, x:x + w]
+    a = sub[m].astype(np.float32)
+    b = tpl[m].astype(np.float32)
+    a -= a.mean(); b -= b.mean()
+    d = float(np.sqrt((a * a).sum() * (b * b).sum()))
+    return float((a * b).sum() / d) if d > 0 else -9.0
+
+
+def align_face(patch: Image.Image, base: Image.Image, face_rect):
+    """自动把表情贴图对齐到立绘里那张脸的位置。
+
+    绝大多数立绘直接按 Prefab 的 face 节点矩形贴就是准的(此时返回 (0,0));
+    但有少数立绘(prefab 里那个 face 矩形和实际头部对不上, 例如 yichui_7)
+    会整体偏移。这里拿贴图里"去掉五官后的头发/角"当模板,
+    在基础立绘上做匹配, 只在证据很强时才纠正, 避免误判。
+
+    返回 (dx, dy), 即相对 face 矩形的偏移。
+    """
+    if not _HAS_CV2 or face_rect is None:
+        return (0, 0)
+    C = base.size
+    PA = np.array(patch.convert("RGBA"))
+    H, W = PA.shape[:2]
+    mask = (PA[..., 3] > 200).astype(np.uint8)
+    # 抹掉五官(眼/口)区域, 只留头发、角等各表情一致的部分
+    mask[int(H * 0.55):int(H * 0.98), int(W * 0.30):int(W * 0.75)] = 0
+    if int(mask.sum()) < 3000:
+        return (0, 0)
+
+    fx, fy, fw, fh = face_rect
+    hx, hy = int(round(fx)), int(round(C[1] - fy - fh))
+    B = np.array(Image.alpha_composite(
+        Image.new("RGBA", C, (255, 255, 255, 255)), base).convert("RGB"))
+    tpl = PA[..., :3][..., ::-1].copy()          # PIL RGB -> cv2 BGR
+
+    x0, y0 = max(0, hx - FA_X), max(0, hy - FA_Y)
+    x1, y1 = min(C[0], hx + FA_X + W), min(C[1], hy + FA_Y + H)
+    if x1 - x0 < W or y1 - y0 < H:
+        return (0, 0)
+    try:
+        res = np.nan_to_num(cv2.matchTemplate(B[y0:y1, x0:x1], tpl,
+                                              cv2.TM_CCORR_NORMED, mask=mask))
+        dil = cv2.dilate(res, np.ones((15, 15), np.uint8))
+        pk = np.where((res == dil) & (res > 0.4))
+        vals = res[pk]
+        order = np.argsort(vals)[::-1][:12]
+        cands = [(int(pk[1][i]), int(pk[0][i])) for i in order]
+    except Exception:
+        return (0, 0)
+
+    n_hint = _masked_ncc(B, tpl, mask, hx, hy)
+    best = (n_hint, hx, hy)
+    for cx, cy in cands:
+        s = _masked_ncc(B, tpl, mask, x0 + cx, y0 + cy)
+        if s > best[0]:
+            best = (s, x0 + cx, y0 + cy)
+    if best[0] - n_hint > FA_GAIN and best[0] >= FA_MIN_NCC:
+        return (best[1] - hx, best[2] - hy)
+    return (0, 0)
+
+
+def load_face_pack(face_dir: str, name: str):
+    """读取 paintingface/<name>, 返回 (贴图表, {Sprite PathID: PIL.Image})。
+
+    贴图表: {贴图名: Image}, 按贴图名排序(0,1,2...)。
+    Sprite 表: 用于按 prefab 里 face 节点引用的 Sprite 找回"默认表情"。
+    """
+    ab = os.path.join(face_dir, name)
+    out, pid2img = {}, {}
+    if is_censored_variant(name) or not bundle_exists(ab):
+        return out, pid2img
+    try:
+        env, objs = _load_ab(ab)
+        texs = {}
+        for o in objs.values():
+            if o.type.name != "Texture2D":
+                continue
+            try:
+                d = o.read()
+                nm = str(getattr(d, "m_Name", "") or "").strip()
+                if not nm or is_censored_variant(nm):
+                    continue
+                img = d.image
+            except Exception:
+                continue
+            if img is not None:
+                out[nm] = img
+                texs[o.path_id] = img
+        # Sprite -> 它引用的贴图
+        for o in objs.values():
+            if o.type.name != "Sprite":
+                continue
+            try:
+                d = o.read()
+                t = getattr(getattr(d, "m_RD", None), "texture", None)
+                tp = getattr(t, "path_id", None)
+                if tp is None and t is not None:          # 兼容旧版 UnityPy 的写法
+                    tp = t.get("m_PathID") if isinstance(t, dict) else getattr(t, "m_PathID", None)
+                if tp is not None and tp in texs:
+                    pid2img[o.path_id] = texs[tp]
+            except Exception:
+                continue
+    except Exception as e:
+        log(f"    [警告] 读取表情包失败: {e}")
+        return {}, {}
+
+    def key(k):
+        return (0, int(k), "") if k.isdigit() else (1, 0, k)
+
+    return {k: out[k] for k in sorted(out, key=key)}, pid2img
+
+
+def load_faces(face_dir: str, name: str):
+    """读取 paintingface/<name> 里的表情贴图, 返回 {编号: PIL.Image} (按贴图名排序)。"""
+    return load_face_pack(face_dir, name)[0]
+
+
+def pick_default_face(pf: "PaintingPrefab", faces: dict, pid2img: dict,
+                      face_dir: str | None = None, name: str | None = None):
+    """挑出基础立绘所需的默认表情。
+
+    优先用 prefab 里 face 节点引用的那张 Sprite(按 PathID 精确匹配);
+    少数配置包没写这个引用(PathID=0)但图层照样挖了洞(如 haerxibaoweier_3),
+    这时按命名约定取 0 号贴图 —— 和表情差分第 1 张是同一张。
+
+    变体自己没有 paintingface 包时，按 PathID 向基础立绘的表情包借用。
+    """
+    pid = int(getattr(pf, "face_sprite_pid", 0) or 0)
+    if pid:
+        img = pid2img.get(pid)
+        if img is not None:
+            return img
+        if face_dir and name:
+            for base in _cand_bases(name, name):
+                p = os.path.join(face_dir, base)
+                if bundle_exists(p):
+                    _, m2 = load_face_pack(face_dir, base)
+                    if pid in m2:
+                        log(f"    默认表情借用 {base} 的表情包")
+                        return m2[pid]
+    if "0" in faces:
+        return faces["0"]             # 兜底: 命名约定 0 号就是默认表情
+    if faces:
+        # 少数老资源的表情从 1 开始编号(没有 0 号), 用第一张充当默认表情
+        return next(iter(faces.values()))
+    return None
+
+
+# ============================================================================
+# 六、解包文件模式(只有 Texture2D + Mesh, 无 AB)
+# ============================================================================
+def restore_unpacked(tex_dir: str, mesh_dir: str, out_dir: str, only=None):
+    """只按 Texture2D + Mesh 还原每个图层(等价于 AzurLanePaintingExtract 的基本功能)。"""
+    os.makedirs(out_dir, exist_ok=True)
+    if not os.path.isdir(mesh_dir) or not os.path.isdir(tex_dir):
+        log("  [错误] 目录不存在")
+        return []
+    meshes = [f for f in os.listdir(mesh_dir) if f.lower().endswith(".obj")]
+    done = []
+    for i, mf in enumerate(sorted(meshes), 1):
+        stem = os.path.splitext(mf)[0]
+        if stem.endswith("-mesh"):
+            stem = stem[:-5]
+        if is_censored_variant(stem) or is_npc_painting(stem) or (only and stem != only):
+            continue
+        texp = None
+        for cand in (stem + ".png", stem + ".tga"):
+            p = os.path.join(tex_dir, cand)
+            if os.path.isfile(p):
+                texp = p
+                break
+        if texp is None:
+            continue
+        try:
+            tex = Image.open(texp).convert("RGBA")
+            with open(os.path.join(mesh_dir, mf), "r", encoding="utf-8", errors="ignore") as mesh_file:
+                obj = mesh_file.read()
+            img = restore_layer(tex, obj)
+            if img is None:
+                continue
+            img.save(os.path.join(out_dir, stem + ".png"))
+            done.append(stem)
+            log(f"  [{i}/{len(meshes)}] {stem}  -> {img.size}")
+        except Exception as e:
+            log(f"  [{i}/{len(meshes)}] {stem} 失败: {e}")
+    return done
+
+
+# ============================================================================
+# 七、主流程
+# ============================================================================
+def find_paintings(painting_dir: str):
+    """列出所有"主立绘"配置包名。
+
+    规则: 若 X 去掉一个结构后缀(_n/_rw/_front/_bjx/_dec/_group) 后得到的名字也是
+    一个配置包, 说明 X 只是某立绘的一层/变体, 跳过。
+    """
+    entries = bundle_names(painting_dir)
+    files = set(entries)
+    names = []
+    for f in entries:
+        if f.casefold().endswith("_tex") or is_censored_variant(f) or is_npc_painting(f):
+            continue
+        if SUB_SUFFIX.search(f) and SUB_SUFFIX.sub("", f) in files:
+            continue
+        names.append(f)
+    return names
+
+
+def is_prefab(ab_path: str) -> bool:
+    try:
+        env, objs = _load_ab(ab_path)
+    except Exception:
+        return False
+    n_img = 0
+    for o in objs.values():
+        if o.type.name != "GameObject":
+            continue
+        d = _tt(o) or {}
+        for c in d.get("m_Component", []):
+            cp = c["component"]["m_PathID"]
+            co = objs.get(cp)
+            if co is not None and co.type.name == "Mesh":
+                n_img += 1
+    return True
+
+
+# ---------------------------------------------------------------------------
+# 素材完整性检查
+# ---------------------------------------------------------------------------
+UI_LIKE = LAYER_NAME_BAN
+NUM_LIKE = re.compile(r"^\d+$")
+
+
+def prefab_layers(ab_path):
+    """读配置包, 返回 {图层名: sprite PathID}(不含 face / UI 子树 / 空 Sprite)。"""
+    out = {}
+    env, objs = _load_ab(ab_path)
+    for o in objs.values():
+        if o.type.name != "GameObject":
+            continue
+        d = _tt(o)
+        if not isinstance(d, dict):
+            continue
+        nm = d.get("m_Name")
+        for c in d.get("m_Component", []):
+            cp = c["component"]["m_PathID"]
+            co = objs.get(cp)
+            if co is None or co.type.name != "MonoBehaviour":
+                continue
+            m = _tt(co)
+            if not isinstance(m, dict) or "m_Sprite" not in m or "m_AnchoredPosition" in m:
+                continue
+            sp = m.get("m_Sprite") or {}
+            if nm == "face" or sp.get("m_PathID", 0) == 0:
+                continue
+            out[nm] = int(sp.get("m_PathID", 0) or 0)
+    return out
+
+
+def expression_faces(faces, default):
+    """先确定需要绘制的源表情；默认脸已用于主图，重复贴图只取首次出现。"""
+    def source_key(face):
+        rgba = face.convert("RGBA")
+        return rgba.size, rgba.tobytes()
+
+    used = {source_key(default)} if default is not None else set()
+    for face in faces:
+        key = source_key(face)
+        if key not in used:
+            used.add(key)
+            yield face
+
+

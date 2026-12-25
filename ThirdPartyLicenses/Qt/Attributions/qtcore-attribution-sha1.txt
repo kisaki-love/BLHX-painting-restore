@@ -1,0 +1,9 @@
+Secure Hash Algorithm SHA-1 | Qt Core | Qt 6.12.1
+https://doc.qt.io/qt-6/qtcore-attribution-sha1.html
+
+Copyright (C) Dominik Reichl <dominik.reichl@t-online.de>
+Copyright (C) 2016 The Qt Company Ltd
+
+100% free public domain implementation of the SHA-1 algorithm
+by Dominik Reichl <dominik.reichl@t-online.de>
+Web: http://www.dominik-reichl.de/
