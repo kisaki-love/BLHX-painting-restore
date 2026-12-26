@@ -35,8 +35,12 @@ a = Analysis([str(root / "al_restore.py")], pathex=[str(graphics_root),str(root)
              excludes=["fmod_toolkit", "pyfmodex", "UnityPy.export.AudioClipConverter", "tkinter", "matplotlib", "scipy", "IPython", "pytest"])
 assert any(n == "UnityPy.export" and str(graphics_root) in path for n,path,_ in a.pure), "graphics-only UnityPy was not selected"
 pyz = PYZ(a.pure)
-gui = EXE(pyz, a.scripts, [], exclude_binaries=True, name="PaintingRestore", console=False, upx=False)
-cli = EXE(pyz, a.scripts, [], exclude_binaries=True, name="PaintingRestore-CLI", console=True, upx=False)
+app_icon = Path(workpath) / "PaintingRestore.ico"
+run_path(str(root / "painting_restore" / "fluent.py"))["write_ico"](app_icon)
+gui = EXE(pyz, a.scripts, [], exclude_binaries=True, name="PaintingRestore", console=False, upx=False,
+          icon=str(app_icon))
+cli = EXE(pyz, a.scripts, [], exclude_binaries=True, name="PaintingRestore-CLI", console=True, upx=False,
+          icon=str(app_icon))
 distribution_name = f"PaintingRestore-v{version}"
 dist = COLLECT(gui, cli, a.binaries, a.datas, name=distribution_name, upx=False)
 target = Path(DISTPATH) / distribution_name
