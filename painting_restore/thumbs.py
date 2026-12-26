@@ -16,7 +16,7 @@ from .dynamic_assets import IMAGE_DIRS, background_images
 
 
 ICON_SIZE = 44
-_PREVIEW_DIRS = {"icon": ("squareicon",), "portrait": ("shipyardicon", "squareicon")}
+_PREVIEW_DIRS = {"card": ("shipyardicon", "squareicon"), "icon": ("squareicon", "shipyardicon"), "portrait": ("shipyardicon", "squareicon")}
 _BACKGROUND_DIRS = {directory for folders in IMAGE_DIRS.values() for directory in folders}
 _VARIANT_SUFFIX = re.compile(r"_(?:asmr|n)$", re.I)
 _QUEUED_LIMIT = 48
@@ -120,7 +120,7 @@ class Thumbnails(QObject):
             callbacks = self._running_callbacks
         else:
             if key not in self._waiting and len(self._waiting) >= _QUEUED_LIMIT:
-                discarded = next((item for item in self._waiting if item[2] == "icon"), next(iter(self._waiting)))
+                discarded = next((item for item in self._waiting if item[2] != "portrait"), next(iter(self._waiting)))
                 for entry in self._waiting.pop(discarded):
                     self._deliver.emit(self._generation, entry, (QImage(), ""))
             callbacks = self._waiting.setdefault(key, [])

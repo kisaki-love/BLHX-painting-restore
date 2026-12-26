@@ -108,7 +108,7 @@ class CardDelegate(QStyledItemDelegate):
 
     def _draw(self, painter, option, index):
         scale = self._scale()
-        dark = option.palette.base().color().lightness() < 128
+        dark = bool(self.view.window().property("dark"))
         colors = DARK if dark else LIGHT
         selected = bool(option.state & QStyle.StateFlag.State_Selected)
         hover = bool(option.state & QStyle.StateFlag.State_MouseOver)

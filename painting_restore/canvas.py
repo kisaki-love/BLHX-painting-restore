@@ -10,7 +10,7 @@ from PySide6.QtGui import (QBrush, QColor, QIcon, QImage, QPainter,
                            QPalette, QPixmap, QRadialGradient, QShortcut)
 from PySide6.QtWidgets import (QComboBox, QDialog, QFileDialog, QFrame, QHBoxLayout,
                                QLabel, QListWidget, QListWidgetItem, QMessageBox,
-                               QPushButton, QSizePolicy, QVBoxLayout, QWidget)
+                               QPushButton, QSizePolicy, QVBoxLayout, QWidget, QApplication)
 
 from . import preview
 from .desktop_style import px
@@ -419,7 +419,7 @@ class Canvas(QWidget):
             for index in reversed(range(len(model.layers))):
                 item = QListWidgetItem(model.layers[index])
                 item.setData(Qt.ItemDataRole.UserRole, index)
-                item.setToolTip(model.layers[index])
+                item.setToolTip(model.layers[index] + "\n点击切换显隐，Ctrl + 点击单独查看")
                 self.layers.addItem(item)
             self._layer_labels()
             self._arrange()
@@ -459,7 +459,11 @@ class Canvas(QWidget):
         if item is None:
             return
         index = item.data(Qt.ItemDataRole.UserRole)
-        self._hidden.symmetric_difference_update({index})
+        if QApplication.keyboardModifiers() & Qt.KeyboardModifier.ControlModifier:
+            solo = set(range(len(self._model.layers))) - {index}
+            self._hidden = set() if self._hidden == solo else solo
+        else:
+            self._hidden.symmetric_difference_update({index})
         self._layer_labels()
         self._compose()
 
