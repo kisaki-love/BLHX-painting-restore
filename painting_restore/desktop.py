@@ -12,7 +12,7 @@ from PySide6.QtWidgets import (
     QAbstractItemView, QApplication, QButtonGroup, QCheckBox, QDialog, QDialogButtonBox, QFileDialog,
     QFrame, QHBoxLayout, QLabel, QLineEdit, QListView, QListWidget, QListWidgetItem, QMenu,
     QPlainTextEdit, QPushButton, QScrollArea, QSizePolicy, QStackedWidget, QStyle, QToolButton,
-    QVBoxLayout, QWidget,
+    QVBoxLayout, QWidget, QMessageBox,
 )
 
 from . import __version__, dynamic_assets
@@ -157,6 +157,7 @@ class Window(QWidget):
         self.working_job = None
         self.close_pending = False
         self.source_dirty = True
+        self.export_after_scan = False
         self.items = {}
         self.list_generation = 0
         self.preview_generation = 0
@@ -215,8 +216,21 @@ class Window(QWidget):
         titles.addWidget(label("碧蓝航线资源工作台", "brand"))
         titles.addWidget(label("Painting Restore", "muted"))
         layout.addLayout(titles, 1)
+        self.sync_button = button("MuMu 同步与更新", self.open_sync)
+        layout.addWidget(self.sync_button)
         layout.addWidget(label(f"v{__version__}  ·  Windows x64", "muted"))
         return frame
+
+    def open_sync(self):
+        if self.worker:
+            return
+        from .desktop_sync import SyncDialog
+        dialog = SyncDialog(self, Worker, str(self.root) if self.root else "")
+        if dialog.exec() == QDialog.DialogCode.Accepted and dialog.synced:
+            self.export_after_scan = dialog.after_sync.isChecked()
+            self.source.setText(str(dialog.synced))
+            self.scan()
+        dialog.deleteLater()
 
     def make_source_bar(self):
         frame, layout = panel("sourceBar", QHBoxLayout, (17, 7, 17, 7), 8)
@@ -419,6 +433,15 @@ class Window(QWidget):
         self.check_menu.setMenu(menu)
         self.check_menu.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         row.addWidget(self.check_menu)
+        self.incremental = QToolButton()
+        self.incremental.setText("增量导出")
+        choices = QMenu(self.incremental)
+        for mode, title in (("changed", "新增、变化及缺失"), ("new", "仅从未导出"),
+                            ("missing", "补齐缺失或失败")):
+            choices.addAction(title, lambda checked=False, m=mode: self.start_incremental(m))
+        self.incremental.setMenu(choices)
+        self.incremental.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        row.addWidget(self.incremental)
         self.queue_button = button("导出队列", self.toggle_queue)
         row.addWidget(self.queue_button)
         self.export_button = button("导出所选", self.start_export, "primary")
@@ -706,6 +729,7 @@ class Window(QWidget):
 
     def scan_done(self):
         worker = self.release_worker()
+        export_after_scan, self.export_after_scan = self.export_after_scan, False
         if self.close_pending:
             self.close()
             return
@@ -734,6 +758,8 @@ class Window(QWidget):
         kind = self.asset_kind if catalogs[self.asset_kind] else next(
             (key for key in CATEGORIES if catalogs[key]), self.asset_kind)
         self.enter(kind)
+        if export_after_scan and self.names:
+            self.start_incremental("changed")
 
     def refresh(self, *_):
         active = self.worker is not None
@@ -743,6 +769,8 @@ class Window(QWidget):
         self.source.setEnabled(not active)
         self.source_scan.setEnabled(not active and bool(self.source.text().strip()))
         self.source_browse.setEnabled(not active)
+        self.sync_button.setEnabled(not active)
+        self.incremental.setEnabled(ready and not active and bool(self.names) and has_output)
         self.search.setEnabled(bool(self.names))
         self.select_menu.setEnabled(bool(self.names))
         self.select_visible.setEnabled(bool(self.items))
@@ -762,10 +790,22 @@ class Window(QWidget):
     def start_export(self):
         self.create_job(False, False)
 
+    def start_incremental(self, mode):
+        if self.worker or not self.root or self.source_dirty:
+            return
+        count = len(self.selection.chosen) or len(self.names)
+        scope = "所选" if self.selection.chosen else "当前分类全部"
+        message = (f"检查{scope} {count} 项{CATEGORIES[self.asset_kind][0]}。\n"
+                   "第一次使用时，没有导出记录的条目会重新导出。"
+                   "静态图片将更新同名成品，动态模型会保留已有目录。\n"
+                   f"输出至 {self.out.text()}\n是否继续？")
+        if QMessageBox.question(self, "增量导出", message) == QMessageBox.StandardButton.Yes:
+            self.create_job(False, not self.selection.chosen, mode)
+
     def start_check(self, all_names):
         self.create_job(True, all_names)
 
-    def create_job(self, check, all_names):
+    def create_job(self, check, all_names, mode="all"):
         if self.worker or not self.root or self.source_dirty:
             return
         names = tuple(self.names if all_names else sorted(self.selection.chosen))
@@ -774,7 +814,7 @@ class Window(QWidget):
             return
         job = Job(self.root, Path(output).expanduser(), names, check=check,
                   expressions=self.expressions.isChecked(), layers=self.layers.isChecked(),
-                  asset_kind=self.asset_kind)
+                  asset_kind=self.asset_kind, mode=mode)
         self.start(job)
 
     def start(self, job):
