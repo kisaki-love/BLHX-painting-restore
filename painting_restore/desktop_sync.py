@@ -1,7 +1,6 @@
 """MuMu resource inspection and synchronization dialog."""
 from collections import Counter
 import json
-from pathlib import Path
 import re
 
 from PySide6.QtCore import QSettings, QTimer
@@ -10,20 +9,7 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QFileDialog, QForm
                                QVBoxLayout, QProgressBar, QMessageBox)
 
 from .sync.mumu import Manager, discover
-from .sync.transfer import apply, history, plan
-
-
-def package_path(text):
-    if not text.strip().strip('"'):
-        raise ValueError("请选择本机游戏包根目录")
-    p = Path(text.strip().strip('"')).expanduser()
-    if not p.is_absolute():
-        raise ValueError("请使用绝对路径")
-    if p.name.lower() == "assetbundles":
-        p = p.parent
-    if p.name.lower() == "files":
-        p = p.parent
-    return p.resolve()
+from .sync.transfer import apply, history, plan, package_path
 
 
 def describe(changes, query):

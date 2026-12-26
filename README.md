@@ -2,11 +2,11 @@
 
 从本地《碧蓝航线》资源还原静态立绘和表情差分，导出 Spine、Live2D、过场背景和静态登录图。提供中文 Windows x64 便携版，自带运行环境，可直接解压使用。
 
-**[下载 v1.0.1 Windows x64 便携包](https://github.com/kisaki-love/BLHX-painting-restore/releases/download/v1.0.1/PaintingRestore-v1.0.1-windows-x64.zip)** · [本版更新](https://github.com/kisaki-love/BLHX-painting-restore/releases/tag/v1.0.1) · [所有发布](https://github.com/kisaki-love/BLHX-painting-restore/releases) · [English](#english)
+**[下载上一稳定版 v1.0.1 Windows x64 便携包](https://github.com/kisaki-love/BLHX-painting-restore/releases/download/v1.0.1/PaintingRestore-v1.0.1-windows-x64.zip)** · [稳定版更新](https://github.com/kisaki-love/BLHX-painting-restore/releases/tag/v1.0.1) · [所有发布](https://github.com/kisaki-love/BLHX-painting-restore/releases) · [English](#english)
 
 **仅供个人非商业学习与交流。** 请使用有权处理的本地文件，未经许可不得商用。工具不附带游戏资源。
 
-本版修复部分立绘导出时内存不足、重名图层丢失和空白主图覆盖已有文件的问题。静态立绘扫描和导出不包含 NPC。
+当前分支是 v1.1.0-dev 本地测试版，以上链接仍指向 v1.0.1。静态立绘扫描和导出不包含 NPC。
 
 ## 三步开始
 
@@ -15,6 +15,28 @@
 3. **在左侧选资源类型**，中间搜索并勾选，底部设定输出目录并开始导出。队列里可打开实际产物、取消本批或重试未完成的资源。
 
 ![Windows 工作台及顶部的目录指南按钮](docs/界面.png)
+
+## 从 MuMu 同步和检测更新（v1.1.0-dev）
+
+1. 在 Windows 上打开 MuMu 的 Android 12 实例，确认国服游戏已完成更新。使用模拟器自带的本地 ADB，无需 Root。工具只读取游戏清单、所需资源及可选 APK，不会操作游戏。
+2. 点击「MuMu 同步与更新」。若未识别到安装位置，选择含 nx_main 的 MuMu 安装目录。可从下拉框选实例，启动后等待 Android 就绪并刷新。
+3. 选择本机游戏包目录（files 的上一级）。默认仅同步立绘、表情、模型、背景、缩略图等工具相关资源。其他工程也需要宿舍、语音等数据时再勾选「完整 AssetBundles」。首次同步建议勾选「同步原始 APK」。
+4. 点击「检测更新」，可输入资源名过滤明细。搜索只过滤显示，不改变同步范围。版本和新增、更新、修复、保留数量按文件统计。首次检测对照本机已有清单，之后使用上一次同步快照；没有本地基线时无法区分历史更新和初次下载。保留项只表示新清单不再列出，工具不删除本机旧文件。
+5. 点击「同步并识别」并核对目标。已有的差异文件会被替换。先暂停其他程序对该目录的读写。工具先下载到 .painting-restore，校验后再次读取模拟器清单，最后逐文件替换，整批替换期间请勿关机。中断后重新检测并同步即可复用已校验文件。最近 20 次同步记录可在窗口下方查看。
+6. 快速检测依赖清单和文件大小，无法发现清单未变且大小相同的本地损坏。怀疑损坏时勾选「逐文件校验」。同步不会复制账号、私人缓存与崩溃日志。原始 APK 和缓存只在本机使用，不要加入版本库。
+
+## 增量导出（v1.1.0-dev）
+
+在当前分类勾选条目后点击「增量导出」，未勾选时范围为该分类全部条目。同步窗口也可勾选「同步完成后，提示增量导出当前分类」。首次使用没有成功记录，可能导出大量文件，建议先选少量条目试用。
+
+- **新增、变化及缺失** 会补齐未导出、上次失败或成品缺失的条目，并重新处理资源依赖、版本或选项有变化的条目。
+- **仅从未导出** 只处理当前来源、输出目录和分类下没有记录的条目。
+- **补齐缺失或失败** 处理没有记录、上次失败，或成品被删除或改动的条目。若希望保留手工修改，请先备份或使用新目录。
+- 普通「导出所选」仍会强制导出。静态文件会按原规则替换，动态模型继续保留旧目录。仅执行素材检查不会标记为已导出。
+
+记录存放在本机 %LOCALAPPDATA% 下的 PaintingRestore/exports.sqlite。增量判断使用文件大小、时间和文件标识等信息，替换 APK 后引用其中资源的条目可能重新导出。清理记录后首次导出将重新建立基线。
+
+命令行可使用 --mumu-list 列举实例，--mumu-check 0 --bundles "游戏包目录" 只读检测工具资源。导出时使用 --mode changed、--mode new 或 --mode missing；默认 all。
 
 ## 可以导出什么
 
@@ -93,4 +115,4 @@ py -3.12 -m venv .venv
 
 ## English
 
-**Azur Lane Painting Restore** reconstructs static paintings and expressions from local game files and exports Spine, Live2D, story and loading assets, and static login images. The Windows x64 ZIP includes a Simplified Chinese desktop app and a CLI. Extract the whole ZIP, launch `PaintingRestore.exe`, and choose the package folder, `files`, or `AssetBundles`. The app can also read built-in assets from an intact `base.apk` in the package folder or its `安装包` subfolder. [Download v1.0.1](https://github.com/kisaki-love/BLHX-painting-restore/releases/tag/v1.0.1)
+**Azur Lane Painting Restore** reconstructs static paintings and expressions from local game files and exports Spine, Live2D, story and loading assets, and static login images. The Windows x64 ZIP includes a Simplified Chinese desktop app and a CLI. Extract the whole ZIP, launch `PaintingRestore.exe`, and choose the package folder, `files`, or `AssetBundles`. The app can also read built-in assets from an intact `base.apk` in the package folder or its `安装包` subfolder. [Download stable v1.0.1](https://github.com/kisaki-love/BLHX-painting-restore/releases/tag/v1.0.1)

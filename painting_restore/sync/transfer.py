@@ -20,6 +20,19 @@ CATEGORIES = {"painting", "paintingface", "live2d", "live2dmask", "spinepainting
 APK = "安装包/base.apk"
 
 
+def package_path(text):
+    if not text.strip().strip('"'):
+        raise ValueError("请选择本机游戏包根目录")
+    p = Path(text.strip().strip('"')).expanduser()
+    if not p.is_absolute():
+        raise ValueError("请使用绝对路径")
+    if p.name.lower() == "assetbundles":
+        p = p.parent
+    if p.name.lower() == "files":
+        p = p.parent
+    return p.resolve()
+
+
 def parse(metadata):
     entries = {}
     folded = set()
