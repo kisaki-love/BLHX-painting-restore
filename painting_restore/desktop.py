@@ -577,7 +577,7 @@ class Window(QWidget):
                                        round(px(self, 63) * factor))
         if self.gallery:
             cols = max(1, (width + unit // 3) // unit)
-            cell = max(1, width // cols)
+            cell = max(1, (width - 2) // cols)
             height = min(round(cell * 1.22), int(unit * 1.55))
             size = QSize(cell, max(height, self.delegate.row_height * 2))
             if self.list.gridSize() != size:
@@ -647,6 +647,10 @@ class Window(QWidget):
         self.views.button(view).setChecked(True)
         self.delegate.gallery = self.gallery
         self.list.setViewMode(QListView.ViewMode.IconMode if self.gallery else QListView.ViewMode.ListMode)
+        # Reserve the scrollbar gutter. Otherwise a nearly full last row
+        # changes the viewport width and can cause a repeating reflow.
+        self.list.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOn if self.gallery
+                                             else Qt.ScrollBarPolicy.ScrollBarAsNeeded)
         self.list.setMovement(QListView.Movement.Static)
         self.list.setWrapping(self.gallery)
         if not self.gallery:
