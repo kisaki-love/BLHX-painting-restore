@@ -71,3 +71,18 @@ class OriginalResourceTest(unittest.TestCase):
                 (meshes / (name + "-mesh.obj")).write_text(obj, encoding="utf8")
             self.assertEqual(rendering.restore_unpacked(str(graphics), str(meshes), str(output)), ["ship_2"])
             self.assertEqual([file.name for file in output.iterdir()], ["ship_2.png"])
+
+    def test_material_only_bundles_are_not_paintings(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        def load(path):
+            kinds = ("GameObject", "Material") if Path(path).name == "mat_v2f1" else ("AssetBundle", "Material")
+            return None, {i: SimpleNamespace(type=SimpleNamespace(name=k)) for i, k in enumerate(kinds)}
+
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp) / "painting"
+            folder.mkdir()
+            for n in ("mat", "mat_v1f1", "mat_v2f1", "matilda"):
+                (folder / n).touch()
+            with patch.object(rendering, "_load_ab", side_effect=load):
+                self.assertEqual(rendering.find_paintings(folder), ["mat_v2f1", "matilda"])

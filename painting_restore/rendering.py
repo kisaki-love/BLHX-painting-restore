@@ -857,6 +857,16 @@ def find_paintings(painting_dir: str):
             continue
         if SUB_SUFFIX.search(f) and SUB_SUFFIX.sub("", f) in files:
             continue
+        # 只检查材质包候选，避免扫描列表时解包所有立绘。
+        if re.fullmatch(r"mat(?:_v\d+f\d+)?", f, re.I):
+            try:
+                _, objects = _load_ab(str(Path(painting_dir) / f))
+                kinds = {o.type.name for o in objects.values()}
+            except Exception:
+                # 损坏的包仍应出现在列表中，让素材检查报告具体错误。
+                kinds = set()
+            if "Material" in kinds and kinds <= {"Material", "AssetBundle"}:
+                continue
         names.append(f)
     return names
 
