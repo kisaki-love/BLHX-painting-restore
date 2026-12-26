@@ -2,11 +2,11 @@
 
 从本地《碧蓝航线》资源还原静态立绘和表情差分，导出 Spine、Live2D、过场背景和静态登录图。提供中文 Windows x64 便携版，自带运行环境，可直接解压使用。
 
-**[下载 v1.0.0 Windows x64 便携包](https://github.com/kisaki-love/BLHX-painting-restore/releases/download/v1.0.0/PaintingRestore-v1.0.0-windows-x64.zip)** · [本版更新](https://github.com/kisaki-love/BLHX-painting-restore/releases/tag/v1.0.0) · [所有发布](https://github.com/kisaki-love/BLHX-painting-restore/releases) · [English](#english)
+**[下载 v1.0.1 Windows x64 便携包](https://github.com/kisaki-love/BLHX-painting-restore/releases/download/v1.0.1/PaintingRestore-v1.0.1-windows-x64.zip)** · [本版更新](https://github.com/kisaki-love/BLHX-painting-restore/releases/tag/v1.0.1) · [所有发布](https://github.com/kisaki-love/BLHX-painting-restore/releases) · [English](#english)
 
 **仅供个人非商业学习与交流。** 请使用有权处理的本地文件，未经许可不得商用。工具不附带游戏资源。
 
-本版以原 v2.3.8 为基础重新编号，功能延续上一版。静态立绘扫描和导出不包含 NPC。
+本版修复部分立绘导出时内存不足、重名图层丢失和空白主图覆盖已有文件的问题。静态立绘扫描和导出不包含 NPC。
 
 ## 三步开始
 
@@ -93,4 +93,4 @@ py -3.12 -m venv .venv
 
 ## English
 
-**Azur Lane Painting Restore** reconstructs static paintings and expressions from local game files and exports Spine, Live2D, story and loading assets, and static login images. The Windows x64 ZIP includes a Simplified Chinese desktop app and a CLI. Extract the whole ZIP, launch `PaintingRestore.exe`, and choose the package folder, `files`, or `AssetBundles`. The app can also read built-in assets from an intact `base.apk` in the package folder or its `安装包` subfolder. [Download v1.0.0](https://github.com/kisaki-love/BLHX-painting-restore/releases/tag/v1.0.0)
+**Azur Lane Painting Restore** reconstructs static paintings and expressions from local game files and exports Spine, Live2D, story and loading assets, and static login images. The Windows x64 ZIP includes a Simplified Chinese desktop app and a CLI. Extract the whole ZIP, launch `PaintingRestore.exe`, and choose the package folder, `files`, or `AssetBundles`. The app can also read built-in assets from an intact `base.apk` in the package folder or its `安装包` subfolder. [Download v1.0.1](https://github.com/kisaki-love/BLHX-painting-restore/releases/tag/v1.0.1)
