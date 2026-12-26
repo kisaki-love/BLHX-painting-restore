@@ -65,3 +65,29 @@ class ExpressionExportTest(unittest.TestCase):
                 self.assertFalse((root / "ship_exp_3.png").exists())
                 self.assertEqual(execute(replace(job, expressions=False))[0].status, "成功")
             self.assertEqual(sorted(p.name for p in root.iterdir()), ["ship.png", "ship_exp_notes.png"])
+
+    def test_centered_unused_face_node_is_not_a_missing_face(self):
+        def compose(prefab, *, probe, **kwargs):
+            probe["hole"] = True
+            return Image.new("RGBA", (301, 201), "green"), []
+        with tempfile.TemporaryDirectory() as tmp:
+            job = Job(Path(tmp) / "data", Path(tmp) / "out", ("ship",), check=True)
+            for x, pid, expected in [(100.5, 0, "成功"), (95, 0, "部分完成"), (100.5, 42, "部分完成")]:
+                prefab = SimpleNamespace(layers=["ship"], face_rect=(x, 50.5, 100, 100), face_sprite_pid=pid)
+                with (patch.object(restore, "read_prefab", return_value=prefab),
+                      patch.object(restore, "composite", side_effect=compose)):
+                    self.assertEqual(execute(job)[0].status, expected)
+
+    def test_blank_result_keeps_previous_export(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            job = Job(Path(tmp) / "data", Path(tmp) / "out", ("ship",))
+            previous = job.output / "ship" / "ship.png"
+            previous.parent.mkdir(parents=True)
+            previous.write_bytes(b"existing")
+            prefab = SimpleNamespace(layers=["ship"], face_rect=None)
+            with (patch.object(restore, "read_prefab", return_value=prefab),
+                  patch.object(restore, "composite", return_value=(Image.new("RGBA", (5, 5)), ["ship"]))):
+                result, = execute(job)
+            self.assertEqual(result.status, "失败")
+            self.assertIn("APK", result.detail)
+            self.assertEqual(previous.read_bytes(), b"existing")

@@ -185,12 +185,20 @@ def process(job, name, stage, folder):
     base, missing = engine.composite(pf, probe=probe, stage=stage,
                                      export_layer=layer if job.layers and folder else None)
     issues = ["缺少图层：" + n for n in missing if not engine.UI_LIKE.match(n) and not engine.NUM_LIKE.match(n)]
+    if base.getbbox() is None:
+        detail = "、".join(missing) or name
+        raise ValueError(f"主图完全透明，已停止导出。请检查图层 {detail} 和游戏资源是否完整，"
+                         "必要时将原始 APK 放入游戏包根目录或其“安装包”子目录。")
     stage("读取表情")
     faces, sprites = engine.load_face_pack(faces_dir, name) if pf.face_rect else ({}, {})
-    if pf.face_rect and not faces and (Path(faces_dir) / name).is_file():
+    has_pack = pf.face_rect and not faces and bundle_exists(Path(faces_dir) / name)
+    if has_pack:
         issues.append("表情包存在，但未能读取可用贴图")
     default = None
-    if pf.face_rect and (pf.face_sprite_pid or "0" in faces or probe.get("hole")):
+    # 旧版空节点使用居中 100×100 默认矩形，透明背景可能触发挖洞检测。
+    placeholder = (not faces and not has_pack
+                   and pf.face_rect == ((base.width - 100) / 2, (base.height - 100) / 2, 100, 100))
+    if pf.face_rect and (pf.face_sprite_pid or "0" in faces or (probe.get("hole") and not placeholder)):
         default = engine.pick_default_face(pf, faces, sprites, faces_dir, name)
         if default is None:
             issues.append("缺少补全主图所需的默认脸")
