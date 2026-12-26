@@ -102,3 +102,26 @@ class SyncTests(unittest.TestCase):
         with patch.object(Manager, "instances", return_value=[{"index": "3", "is_android_started": False}]):
             with self.assertRaisesRegex(RuntimeError, "启动"):
                 Manager.__new__(Manager).connect("3")
+
+    def test_local_edit_after_preview_is_not_overwritten(self):
+        d = self.device
+        apply(d, plan(d, self.root))
+        d.files["painting/ship"] = b"new version"
+        preview = plan(d, self.root)
+        self.ship.write_bytes(b"local edit")
+        with self.assertRaisesRegex(RuntimeError, "本地文件"):
+            apply(d, preview)
+        self.assertEqual(self.ship.read_bytes(), b"local edit")
+
+    def test_new_target_appearing_during_download_aborts_entire_batch(self):
+        d = self.device
+        preview = plan(d, self.root)
+        face = self.root / "files/AssetBundles/paintingface/ship"
+        def concurrent_write(message):
+            if "复核" in message:
+                face.parent.mkdir(parents=True)
+                face.write_bytes(b"keep")
+        with self.assertRaisesRegex(RuntimeError, "本地文件"):
+            apply(d, preview, concurrent_write)
+        self.assertFalse(self.ship.exists())
+        self.assertEqual(face.read_bytes(), b"keep")

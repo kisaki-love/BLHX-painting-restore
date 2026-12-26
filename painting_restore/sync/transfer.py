@@ -97,6 +97,14 @@ def check_cancel(stopped):
         raise RuntimeError("同步已取消，已校验的缓存可在下次同步复用")
 
 
+def local_stamp(path):
+    try:
+        stat = path.stat()
+    except FileNotFoundError:
+        return None
+    return stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns, stat.st_ino
+
+
 @dataclass
 class Plan:
     package: Path
@@ -106,6 +114,7 @@ class Plan:
     removed: list
     apk: tuple | None
     full: bool
+    targets: dict
 
     @property
     def size(self):
@@ -130,6 +139,7 @@ def plan(device, package, full=False, include_apk=False, verify=False,
     old = local_metadata(package)
     previous = parse(old) if any(n.endswith(".csv") for n in old) else {}
     changes = {}
+    targets = {}
     def selected(name):
         return full or name.split("/", 1)[0] in CATEGORIES
     parent = None
@@ -156,6 +166,7 @@ def plan(device, package, full=False, include_apk=False, verify=False,
                 continue
             reason = "修复" if same else "更新"
         changes[name] = (reason, size, md5)
+        targets[name] = None if actual is None else local_stamp(path)
     removed = sorted(n for n in previous.keys() - entries.keys() if selected(n))
     apk = None
     if include_apk:
@@ -163,9 +174,11 @@ def plan(device, package, full=False, include_apk=False, verify=False,
         apk = device.apk()
         path = package / APK
         check_path(package, path)
+        apk_stamp = local_stamp(path)
         if not path.is_file() or path.stat().st_size != apk[1] or digest(path, "sha256") != apk[2]:
             changes[APK] = ("更新" if path.exists() else "新增", *apk[1:])
-    return Plan(package, metadata, old, changes, removed, apk, full)
+            targets[APK] = apk_stamp
+    return Plan(package, metadata, old, changes, removed, apk, full, targets)
 
 
 def history(package):
@@ -222,10 +235,19 @@ def apply(device, plan, progress=lambda s: None, stopped=lambda: False):
         if device.metadata() != plan.metadata or (APK in staged and device.apk() != plan.apk):
             raise RuntimeError("游戏正在更新，已保留下载缓存，请稳定后重新检测")
         check_cancel(stopped)
+        progress("检查本地文件是否在检测后发生变化…")
+        for name, (target, _, _, _) in staged.items():
+            check_cancel(stopped)
+            check_path(package, target)
+            if local_stamp(target) != plan.targets[name]:
+                raise RuntimeError(f"本地文件已改变，请重新检测：{name}")
+        check_cancel(stopped)
         progress("正在保存资源，最后更新清单…")
-        for target, temp, _, _ in staged.values():
+        for name, (target, temp, _, _) in staged.items():
             check_path(package, target)
             target.parent.mkdir(parents=True, exist_ok=True)
+            if local_stamp(target) != plan.targets[name]:
+                raise RuntimeError(f"本地文件已改变，请重新检测：{name}")
             os.replace(temp, target)
         # A partial sync must never mark unrelated resources as up to date.
         # Store one atomically replaced baseline, even when switching scopes.
