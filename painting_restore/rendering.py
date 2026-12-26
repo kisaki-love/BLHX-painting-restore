@@ -579,7 +579,8 @@ def _probe_hole(pf: PaintingPrefab, probe: dict, L: dict, lay, x, y):
 
 
 def composite(pf: PaintingPrefab, face_img: Image.Image | None = None,
-              face_offset=(0, 0), probe: dict | None = None, stage=None, export_layer=None):
+              face_offset=(0, 0), probe: dict | None = None, stage=None, export_layer=None,
+              placed_layer=None):
     """把某立绘的所有图层合成为一张完整立绘。
 
     face_offset: 表情贴图相对 face 节点的额外偏移(由 align_face 得出)
@@ -603,6 +604,9 @@ def composite(pf: PaintingPrefab, face_img: Image.Image | None = None,
         lay, x, y = r
         if probe is not None:
             _probe_hole(pf, probe, L, lay, x, y)
+        if placed_layer is not None:
+            # 原有分层导出保留原稿；预览需要已经定位和缩放的像素。
+            placed_layer(L["name"], lay, x, y)
         canvas.alpha_composite(lay, (x, y))
 
     if face_img is not None and pf.face_rect is not None:
