@@ -246,9 +246,9 @@ class Window(QWidget):
         layout.setContentsMargins(18, 16, 18, 14)
         layout.setSpacing(8)
 
-        layout.addWidget(label("缩略图需要原始 APK", "sectionHeading"))
-        layout.addWidget(label("新版游戏包的部分船坞图和方形头像只存在于 APK 中。"
-                               "复制包体时，请一并保留同渠道的原始 APK。工具会优先读取已下载的同名原图。"))
+        layout.addWidget(label("补全立绘、背景与缩略图", "sectionHeading"))
+        layout.addWidget(label("部分立绘图层、登录图和头像只存在于 APK 中。遇到缺图层或透明主图时，"
+                               "请补放同渠道、同版本的原始 APK。工具会优先读取已下载的同名原图。"))
         layout.addWidget(label("APK 放在哪里", "sectionHeading"))
         layout.addWidget(label("在游戏包根目录下新建「安装包」，把原始 .apk 文件复制进去。"))
         paths = QPlainTextEdit()
@@ -265,7 +265,7 @@ class Window(QWidget):
         layout.addWidget(label("选择识别目录", "sectionHeading"))
         layout.addWidget(label("点击「更换目录…」，选择示例中的游戏包根目录。也可选择同一包里的 files 或 AssetBundles。"
                                "支持拖入文件夹，或粘贴目录路径后按 Enter。"))
-        layout.addWidget(label("已导入包体后补放 APK，点击顶部「识别」刷新缩略图。"))
+        layout.addWidget(label("补放 APK 后，点击顶部「识别」重新扫描，再重试缺失项目。"))
         layout.addWidget(label("找不到资源时", "sectionHeading"))
         layout.addWidget(label("如果选到了 painting、live2d 或 loadingbg 等子目录，"
                                "请返回上一级选 AssetBundles。渠道服和国际服的包名可能不同，"
