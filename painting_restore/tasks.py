@@ -172,6 +172,8 @@ def process(job, name, stage, folder):
     used_labels = set()
 
     def layer(label, image):
+        if image.size == (4, 4) and image.getbbox() is None:
+            return  # 透明占位 Sprite 不占用实际图层的文件名。
         stem = safe_name(label)
         candidate = stem
         index = 1

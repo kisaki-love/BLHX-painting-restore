@@ -129,6 +129,7 @@ class Transactions(unittest.TestCase):
         from PIL import Image
         prefab = SimpleNamespace(layers=["body"], face_rect=None)
         def compose(pf, *, export_layer, **kwargs):
+            export_layer("part", Image.new("RGBA", (4, 4), (255, 255, 255, 0)))
             for label, color in [("part", "red"), ("part", "blue"), ("part_2", "green")]:
                 export_layer(label, Image.new("RGBA", (1, 1), color))
             return Image.new("RGBA", (1, 1), "red"), []
