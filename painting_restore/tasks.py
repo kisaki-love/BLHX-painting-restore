@@ -13,6 +13,7 @@ import os
 import re
 
 from . import dynamic_assets
+from .incremental import Receipts, tracking
 from . import rendering as engine
 from .asset_scope import is_censored_variant, is_npc_painting
 from .bundle_source import bundle_directory_exists, bundle_exists
@@ -69,6 +70,7 @@ class Job:
     align: bool = True
     report_name: str = "素材检查报告.txt"
     asset_kind: str = "painting"
+    mode: str = "all"
 
 
 @dataclass(frozen=True)
@@ -236,6 +238,7 @@ def execute(job, notify=lambda event: None, stopped=lambda: False):
     if output == root or root in output.parents:
         raise ValueError("请选择游戏资源目录之外的输出目录。")
     results = []
+    receipts = None if job.check else Receipts(job)
     for index, name in enumerate(job.names):
         phase = "准备"
         notes = []
@@ -253,12 +256,20 @@ def execute(job, notify=lambda event: None, stopped=lambda: False):
                 raise ValueError("该资源不在支持的导出范围内。")
             if job.asset_kind not in dynamic_assets.IMAGE_DIRS and is_npc_painting(name):
                 raise ValueError("NPC 立绘不在导出范围内。")
+            if receipts and job.mode != "all":
+                state = receipts.state(name)
+                if (state == "已是最新" or (job.mode == "new" and state != "未导出")
+                        or (job.mode == "missing" and state == "资源或选项变化")):
+                    result = Result(name, "已跳过", "增量检查", state)
+                    results.append(result)
+                    notify(Event("result", index + 1, name, result.stage, result))
+                    continue
             output.mkdir(parents=True, exist_ok=True)
             if job.check:
                 issues = process(job, name, stage, None)
                 stage("检查完毕")
             else:
-                with staging(output) as temp:
+                with staging(output) as temp, tracking() as inputs:
                     folder = Path(temp) / "new"
                     folder.mkdir()
                     if job.asset_kind == "painting":
@@ -281,6 +292,7 @@ def execute(job, notify=lambda event: None, stopped=lambda: False):
                                 target = output / f"{name} ({suffix})"
                             folder.rename(target)
                             paths = (target,)
+                        receipts.record(name, None if issues else inputs, paths)
             status = "部分完成" if issues else ("已导出（有说明）" if notes else "成功")
             result = Result(name, status, phase, "\n".join(issues + notes), paths)
         except Cancelled:
@@ -290,10 +302,13 @@ def execute(job, notify=lambda event: None, stopped=lambda: False):
                 notify(Event("result", index, pending, result.stage, result))
             break
         except Exception as exc:
+            if receipts:
+                receipts.record(name)
             result = Result(name, "失败", phase, str(exc) or type(exc).__name__)
         finally:
             # UnityPy object readers form cycles holding open Windows file handles.
-            gc.collect()
+            if phase != "准备":
+                gc.collect()
         results.append(result)
         notify(Event("result", index + 1, name, result.stage, result))
     if job.check and not stopped() and all(result.status != "取消" for result in results):

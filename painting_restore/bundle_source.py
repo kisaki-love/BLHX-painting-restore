@@ -4,6 +4,7 @@ from functools import lru_cache
 from pathlib import Path
 import warnings
 from zipfile import BadZipFile, ZipFile
+from .incremental import observe
 
 
 def _package_location(path):
@@ -106,6 +107,7 @@ def bundle_directory_exists(directory):
 
 
 def bundle_exists(logical_path):
+    observe(logical_path)
     path = Path(logical_path)
     return path.is_file() or _archive_member(path) is not None
 
@@ -132,6 +134,7 @@ def _read_member(path):
 
 def bundle_input(logical_path):
     """Give UnityPy a disk path for loose files and bytes for APK members."""
+    observe(logical_path)
     path = Path(logical_path)
     if path.is_file():
         return str(path)
@@ -156,6 +159,7 @@ def _game_dependencies(path, _stamp):
 
 def game_dependencies(root):
     manifest = Path(root) / "dependencies"
+    observe(manifest)
     try:
         return _game_dependencies(manifest, bundle_stamp(manifest))
     except Exception:

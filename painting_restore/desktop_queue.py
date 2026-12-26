@@ -17,7 +17,7 @@ JOB_ROLE = int(Qt.ItemDataRole.UserRole)
 RESULT_ROLE = JOB_ROLE + 1
 SUMMARY_ROLE = JOB_ROLE + 2
 RETRYABLE = {"失败", "部分完成", "取消"}
-STATUS_ORDER = ("成功", "已导出（有说明）", "部分完成", "失败", "取消")
+STATUS_ORDER = ("成功", "已导出（有说明）", "已跳过", "部分完成", "失败", "取消")
 
 
 class ExportQueue(QFrame):
