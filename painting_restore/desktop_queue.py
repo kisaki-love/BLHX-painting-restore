@@ -2,7 +2,7 @@
 from collections import Counter
 from dataclasses import replace
 
-from PySide6.QtCore import Qt, Signal, QUrl
+from PySide6.QtCore import QEvent, Qt, Signal, QUrl
 from PySide6.QtGui import QDesktopServices, QFont
 from PySide6.QtWidgets import (
     QAbstractItemView, QFrame, QHeaderView, QHBoxLayout, QLabel, QMenu,
@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (
     QStackedWidget, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget,
 )
 
+from .fluent import icon
 from .tasks import Event, Result
 
 
@@ -32,12 +33,17 @@ class ExportQueue(QFrame):
         self._rows = {}
         self._cancelling = False
         self._count = 0
+        self._issues = []
+        self._issue_index = -1
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(14, 10, 14, 12)
-        layout.setSpacing(7)
+        layout.setContentsMargins(16, 8, 16, 12)
+        layout.setSpacing(6)
 
         header = QHBoxLayout()
+        mark = QLabel()
+        mark.setPixmap(icon("queue").pixmap(20))
+        header.addWidget(mark)
         heading = QLabel("导出队列")
         heading.setObjectName("sectionHeading")
         self.stage = QLabel()
@@ -45,15 +51,28 @@ class ExportQueue(QFrame):
         self.stage.setTextFormat(Qt.TextFormat.PlainText)
         self.stage.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
         self.completed = QLabel()
-        self.completed.setObjectName("muted")
+        self.completed.setObjectName("sectionHeading")
+        self.issue_button = QPushButton("定位异常", objectName="quiet")
+        self.issue_button.setIcon(icon("filter"))
+        self.issue_button.setToolTip("逐个查看失败、部分完成或取消的条目")
+        self.issue_button.clicked.connect(self._next_issue)
+        self.issue_button.setEnabled(False)
         self.cancel_button = QPushButton("取消本批")
+        self.cancel_button.setIcon(icon("close"))
         self.cancel_button.setObjectName("secondary")
         self.cancel_button.setEnabled(False)
         self.cancel_button.clicked.connect(self._cancel)
         header.addWidget(heading)
         header.addWidget(self.stage, 1)
         header.addWidget(self.completed)
+        header.addWidget(self.issue_button)
         header.addWidget(self.cancel_button)
+        collapse = QPushButton(objectName="quiet")
+        collapse.setIcon(icon("down"))
+        collapse.setToolTip("收起队列，不会取消正在进行的任务")
+        collapse.setAccessibleName("收起队列")
+        collapse.clicked.connect(self.hide)
+        header.addWidget(collapse)
         layout.addLayout(header)
 
         self.progress = QProgressBar()
@@ -67,18 +86,20 @@ class ExportQueue(QFrame):
 
         self.tree = QTreeWidget()
         self.tree.setObjectName("queueHistory")
-        self.tree.setHeaderLabels(("资源", "状态"))
+        self.tree.setHeaderLabels(("资源 / 批次", "状态", "当前阶段"))
         self.tree.setUniformRowHeights(True)
         self.tree.setAllColumnsShowFocus(True)
         self.tree.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self.tree.header().setStretchLastSection(False)
         self.tree.header().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
-        self.tree.header().setSectionResizeMode(1, QHeaderView.ResizeMode.Fixed)
-        self.tree.header().resizeSection(1, 122)
+        self.tree.header().setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
+        self.tree.header().setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
+        self.tree.setTextElideMode(Qt.TextElideMode.ElideMiddle)
         self.tree.currentItemChanged.connect(self._selection_changed)
         self.tree.itemDoubleClicked.connect(self._double_clicked)
 
-        empty = QLabel("暂无导出任务")
+        empty = QLabel("暂无任务。选择资源后，可在这里跟踪导出进度。")
+        empty.setWordWrap(True)
         empty.setObjectName("muted")
         empty.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.history = QStackedWidget()
@@ -100,8 +121,12 @@ class ExportQueue(QFrame):
         actions.setSpacing(6)
         self.retry_button = QPushButton("重试此项")
         self.open_button = QPushButton("打开输出")
+        self.retry_button.setIcon(icon("retry"))
+        self.open_button.setIcon(icon("folder"))
         for button in (self.retry_button, self.open_button):
             button.setObjectName("secondary")
+            button.setToolTip(button.text())
+            button.setAccessibleName(button.text())
             button.setEnabled(False)
             actions.addWidget(button)
         actions.addStretch(1)
@@ -117,10 +142,24 @@ class ExportQueue(QFrame):
         body.setStretchFactor(0, 3)
         body.setStretchFactor(1, 2)
         body.setSizes((480, 320))
-        body.setMinimumHeight(133)
+        body.setMinimumHeight(110)
+        self.history.setMinimumWidth(140)
+        self.history.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Expanding)
+        detail.setMinimumWidth(160)
+        detail.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Expanding)
+        self.detail_pane = detail
+        detail.installEventFilter(self)
         layout.addWidget(body, 1)
-        self.setMinimumHeight(214)
+        self.setMinimumHeight(190)
         self.setMaximumHeight(316)
+
+    def eventFilter(self, obj, event):
+        if obj is self.detail_pane and event.type() == QEvent.Type.Resize:
+            controls = (self.retry_button, self.open_button)
+            needed = sum(b.fontMetrics().horizontalAdvance(b.accessibleName()) + 62 for b in controls)
+            for button in controls:
+                button.setText(button.accessibleName() if obj.width() >= needed else "")
+        return super().eventFilter(obj, event)
 
     @property
     def count(self):
@@ -152,6 +191,7 @@ class ExportQueue(QFrame):
         font.setBold(True)
         batch.setFont(0, font)
         batch.setData(0, JOB_ROLE, job)
+        batch.setIcon(0, icon(job.asset_kind))
         self._batch = batch
         self._rows = {name: QTreeWidgetItem((name, "等待中")) for name in job.names}
         batch.addChildren(list(self._rows.values()))
@@ -184,12 +224,28 @@ class ExportQueue(QFrame):
             self._record(row, event.result)
         elif row.text(1) != "处理中":
             row.setText(1, "处理中")
+            row.setIcon(1, icon("history"))
             if self.tree.currentItem() is row:
                 self._selection_changed()
+        if event.result is None:
+            row.setText(2, event.stage)
+            row.setToolTip(2, event.stage)
 
     def _record(self, row, result):
         if row.data(0, RESULT_ROLE) != result:
             row.setText(1, result.status)
+            row.setText(2, result.stage)
+            row.setToolTip(0, result.name)
+            row.setToolTip(2, result.stage)
+            if result.status in RETRYABLE:
+                self._issues.append(row)
+                self.issue_button.setEnabled(True)
+                self.issue_button.setText(f"定位异常 {len(self._issues)}")
+                row.setIcon(1, icon("help", "#cb7128"))
+            elif result.status == "已跳过":
+                row.setIcon(1, icon("minus"))
+            else:
+                row.setIcon(1, icon("check", "#169667"))
             row.setData(0, RESULT_ROLE, result)
             if self.tree.currentItem() is row:
                 self._selection_changed()
@@ -216,6 +272,8 @@ class ExportQueue(QFrame):
         status = ("失败" if error else "已取消" if counts["取消"] else
                   "有问题" if counts["失败"] or counts["部分完成"] else "已完成")
         self._batch.setText(1, status)
+        self._batch.setText(2, summary)
+        self._batch.setToolTip(2, summary)
         self._batch.setData(0, SUMMARY_ROLE, "\n\n".join(filter(None, (summary, error))))
         if not error:
             self._set_progress(len(self._rows) - counts["取消"])
@@ -239,6 +297,14 @@ class ExportQueue(QFrame):
         if self.batch_active and not self._cancelling:
             self.request_cancel()
             self.cancelRequested.emit()
+
+    def _next_issue(self):
+        if self._issues:
+            self._issue_index = (self._issue_index + 1) % len(self._issues)
+            row = self._issues[self._issue_index]
+            row.parent().setExpanded(True)
+            self.tree.setCurrentItem(row)
+            self.tree.scrollToItem(row)
 
     def _selection_changed(self, *_):
         row = self.tree.currentItem()

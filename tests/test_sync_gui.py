@@ -10,6 +10,7 @@ from PySide6.QtWidgets import QApplication, QMessageBox
 
 from painting_restore.desktop import Worker, Window
 from painting_restore.desktop_sync import SyncDialog, package_path
+from painting_restore.settings import DEFAULTS
 from test_sync import Device
 
 
@@ -20,6 +21,7 @@ class DesktopSyncTest(unittest.TestCase):
             root = Path(tmp).resolve()
             settings = QSettings(str(root/"test.ini"), QSettings.Format.IniFormat)
             with (patch("painting_restore.desktop_sync.QSettings", return_value=settings),
+                  patch("painting_restore.desktop_sync.preferences", return_value=DEFAULTS),
                   patch("painting_restore.desktop_sync.discover", return_value=str(root)),
                   patch("painting_restore.desktop_sync.Manager") as manager,
                   patch.object(QMessageBox, "question", return_value=QMessageBox.StandardButton.Yes)):
