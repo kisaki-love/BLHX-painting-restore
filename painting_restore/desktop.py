@@ -216,10 +216,19 @@ class Window(QWidget):
         titles.addWidget(label("碧蓝航线资源工作台", "brand"))
         titles.addWidget(label("Painting Restore", "muted"))
         layout.addLayout(titles, 1)
+        self.local_button = button("本地更新检测", self.open_local)
+        layout.addWidget(self.local_button)
         self.sync_button = button("MuMu 同步与更新", self.open_sync)
         layout.addWidget(self.sync_button)
         layout.addWidget(label(f"v{__version__}  ·  Windows x64", "muted"))
         return frame
+
+    def open_local(self):
+        if not self.worker:
+            from .desktop_sync import LocalDialog
+            dialog = LocalDialog(self, Worker, self.source.text())
+            dialog.exec()
+            dialog.deleteLater()
 
     def open_sync(self):
         if self.worker:
@@ -770,6 +779,7 @@ class Window(QWidget):
         self.source_scan.setEnabled(not active and bool(self.source.text().strip()))
         self.source_browse.setEnabled(not active)
         self.sync_button.setEnabled(not active)
+        self.local_button.setEnabled(not active)
         self.incremental.setEnabled(ready and not active and bool(self.names) and has_output)
         self.search.setEnabled(bool(self.names))
         self.select_menu.setEnabled(bool(self.names))

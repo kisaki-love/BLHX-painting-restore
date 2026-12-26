@@ -1,5 +1,6 @@
 """MuMu resource inspection and synchronization dialog."""
 from collections import Counter
+from pathlib import Path
 import json
 import re
 
@@ -32,7 +33,64 @@ def describe(changes, query):
             + "\n" + summary + "\n\n" + "\n".join(rows))
 
 
-class SyncDialog(QDialog):
+class DetectionDialog(QDialog):
+    def render(self, *_):
+        self.details.setPlainText(describe(self.rows, self.search.text()))
+
+    def run(self, action, success):
+        if self.worker:
+            return
+        for widget in self.inputs:
+            widget.setEnabled(False)
+        self.close_btn.setText("取消任务")
+        self.bar.show()
+        self.worker = self.worker_class(action, self)
+        self.success = success
+        self.worker.update.connect(self.progress)
+        self.worker.finished.connect(self.task_finished)
+        self.worker.start()
+
+    def progress(self, text):
+        self.status.setText(text)
+        match = re.search(r"(\d+)/(\d+)", text)
+        if match and int(match[2]):
+            self.bar.setRange(0, int(match[2]))
+            self.bar.setValue(int(match[1]))
+        else:
+            self.bar.setRange(0, 0)
+
+    def task_finished(self):
+        w = self.worker
+        self.worker = None
+        w.deleteLater()
+        self.bar.hide()
+        self.bar.setRange(0, 0)
+        self.close_btn.setText("关闭")
+        for widget in self.inputs:
+            widget.setEnabled(True)
+        if w.error:
+            self.invalidate()
+            self.status.setText(w.error)
+        else:
+            self.success(w.value)
+        self.apply_btn.setEnabled(self.pending is not None)
+
+    def reject(self):
+        if self.worker:
+            self.worker.stop.set()
+            self.status.setText("正在等待当前操作结束…")
+        else:
+            super().reject()
+
+    def closeEvent(self, event):
+        if self.worker:
+            self.reject()
+            event.ignore()
+        else:
+            super().closeEvent(event)
+
+
+class SyncDialog(DetectionDialog):
     def __init__(self, parent, worker_class, source):
         super().__init__(parent)
         self.worker_class = worker_class
@@ -153,65 +211,14 @@ class SyncDialog(QDialog):
             self.rows = json.loads(item[1])
             self.render()
 
-    def render(self, *_):
-        self.details.setPlainText(describe(self.rows, self.search.text()))
-
-    def run(self, action, success):
-        if self.worker:
-            return
-        for widget in self.inputs:
-            widget.setEnabled(False)
-        self.close_btn.setText("取消任务")
-        self.bar.show()
-        self.worker = self.worker_class(action, self)
-        self.success = success
-        self.worker.update.connect(self.progress)
-        self.worker.finished.connect(self.task_finished)
-        self.worker.start()
-
-    def progress(self, text):
-        self.status.setText(text)
-        match = re.search(r"(\d+)/(\d+)", text)
-        if match and int(match[2]):
-            self.bar.setRange(0, int(match[2]))
-            self.bar.setValue(int(match[1]))
-        else:
-            self.bar.setRange(0, 0)
-
-    def task_finished(self):
-        w = self.worker
-        self.worker = None
-        w.deleteLater()
-        self.bar.hide()
-        self.bar.setRange(0, 0)
-        self.close_btn.setText("关闭")
-        for widget in self.inputs:
-            widget.setEnabled(True)
-        if w.error:
-            self.invalidate()
-            self.status.setText(w.error)
-        else:
-            self.success(w.value)
-        self.apply_btn.setEnabled(self.pending is not None)
-
-    def reject(self):
-        if self.worker:
-            self.worker.stop.set()
-            self.status.setText("正在等待当前操作结束…")
-        else:
-            super().reject()
-
-    def closeEvent(self, event):
-        if self.worker:
-            self.reject()
-            event.ignore()
-        else:
-            super().closeEvent(event)
-
     def refresh(self):
         path = self.location.text()
         self.invalidate()
         self.instances.clear()
+        if not path.strip() or not any((Path(path) / sub / "MuMuManager.exe").is_file()
+                                       for sub in ("", "nx_main")):
+            self.status.setText("未检测到 MuMu。可手动选择安装目录，或关闭此窗口使用「本地更新检测」和本地导出。")
+            return
         self.run(lambda emit, stop: Manager(path).instances(), self.populate)
 
     def populate(self, instances):
@@ -232,7 +239,7 @@ class SyncDialog(QDialog):
     def detect(self):
         path, index = self.location.text(), self.instances.currentData()
         if index is None:
-            self.status.setText("请刷新实例并选择模拟器")
+            self.refresh()
             return
         self.invalidate()
         self.search.clear()
@@ -278,3 +285,97 @@ class SyncDialog(QDialog):
             self.synced = package
             self.accept()
         self.run(transfer, complete)
+
+
+class LocalDialog(DetectionDialog):
+    def __init__(self, parent, worker_class, source):
+        super().__init__(parent)
+        self.worker_class = worker_class
+        self.worker = self.pending = None
+        self.rows = {}
+        self.setWindowTitle("本地更新检测")
+        self.resize(760, 520)
+        layout = QVBoxLayout(self)
+        line = QHBoxLayout()
+        self.target = QLineEdit(source)
+        self.target.setPlaceholderText("选择游戏包、files 或 AssetBundles 目录")
+        browse = QPushButton("选择目录…")
+        browse.clicked.connect(self.browse)
+        line.addWidget(self.target, 1)
+        line.addWidget(browse)
+        layout.addLayout(line)
+        tip = QLabel("无需模拟器。请在替换资源前保存快照，替换后选择相同目录检测。"
+                     "按文件大小、时间和 APK 内置资源校验值比较，不改动游戏文件。")
+        tip.setWordWrap(True)
+        layout.addWidget(tip)
+        self.status = QLabel("等待检测")
+        self.status.setWordWrap(True)
+        layout.addWidget(self.status)
+        self.bar = QProgressBar()
+        self.bar.setRange(0, 0)
+        self.bar.hide()
+        layout.addWidget(self.bar)
+        self.search = QLineEdit(placeholderText="按路径或名称过滤变化")
+        self.search.textChanged.connect(self.render)
+        layout.addWidget(self.search)
+        self.details = QPlainTextEdit()
+        self.details.setReadOnly(True)
+        layout.addWidget(self.details, 1)
+        actions = QHBoxLayout()
+        actions.addStretch()
+        buttons = []
+        for title, method in [("检测更新", self.detect), ("保存当前快照", self.save), ("关闭", self.reject)]:
+            btn = QPushButton(title)
+            btn.setAutoDefault(False)
+            btn.clicked.connect(method)
+            actions.addWidget(btn)
+            buttons.append(btn)
+        layout.addLayout(actions)
+        self.detect_btn, self.apply_btn, self.close_btn = buttons
+        self.inputs = [self.target, browse, self.detect_btn, self.apply_btn]
+        self.apply_btn.setEnabled(False)
+        self.target.textChanged.connect(self.invalidate)
+        self.target.returnPressed.connect(self.detect)
+
+    def browse(self):
+        path = QFileDialog.getExistingDirectory(self, "选择本地资源目录", self.target.text())
+        if path:
+            self.target.setText(path)
+
+    def invalidate(self, *_):
+        self.rows = {}
+        self.pending = None
+        self.apply_btn.setEnabled(False)
+        self.details.clear()
+        self.status.setText("等待检测")
+
+    def detect(self):
+        from .sync.local import compare
+        folder = self.target.text().strip().strip('"')
+        self.invalidate()
+        self.search.clear()
+        self.status.setText("正在扫描本地资源…")
+
+        def ready(result):
+            self.pending = result
+            self.status.setText(result.summary())
+            self.rows = result.changes
+            if result.previous is not None:
+                self.render()
+        self.run(lambda emit, stop: compare(folder, emit, stop), ready)
+
+    def save(self):
+        snapshot = self.pending
+        if not snapshot:
+            return
+        if snapshot.previous and QMessageBox.question(
+                self, "更新比较基准", "保存后，下次将与本次扫描的资源比较。确定替换上次快照？"
+        ) != QMessageBox.StandardButton.Yes:
+            return
+        try:
+            snapshot.save()
+        except OSError as exc:
+            self.status.setText(str(exc))
+            return
+        self.apply_btn.setEnabled(False)
+        self.status.setText("快照已保存。替换本地文件后再次检测即可查看变化。")
