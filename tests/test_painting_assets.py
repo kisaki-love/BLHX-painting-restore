@@ -47,3 +47,12 @@ class PaintingAssetsTest(unittest.TestCase):
                                  (tex, None, (0, 0, 3, 2)))
                 self.assertEqual(rendering.load_layer_assets(prefab, dict(layer, mesh=("source-cab", 9))),
                                  (None, None, None))
+
+    def test_plain_sprite_uses_layout_instead_of_placeholder_raw_size(self):
+        prefab = SimpleNamespace(canvas=(12, 8))
+        layer = {"name": "bg", "rect": (1, 1, 10, 6), "raw": (4, 4)}
+        source = Image.new("RGBA", (20, 12), "blue")
+        with patch.object(rendering, "load_layer_assets", return_value=(source, None, (0, 0, 20, 12))):
+            image, x, y = rendering.layer_bitmap(prefab, layer)
+        self.assertEqual(image.size, (10, 6))
+        self.assertEqual((x, y), (1, 1 + rendering.Y_BIAS))

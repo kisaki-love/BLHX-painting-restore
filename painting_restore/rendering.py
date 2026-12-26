@@ -516,18 +516,17 @@ def layer_bitmap(pf: PaintingPrefab, L: dict, export_layer=None):
     # 1) 有 Mesh -> 拼图; 无 Mesh -> 贴图本身就是完整图(可能需按 Sprite 裁剪)
     meta = {}
     lay = restore_layer(tex, obj, meta) if obj else None
-    rw, rh = L["raw"]
-    if rw > 0 and rh > 0:
-        sw, sh = w / rw, h / rh
-    else:
-        sw, sh = 1.0, 1.0
-
     if obj is not None and lay is None:
         return None                       # 图集的 Mesh 无法解析时，原图集不能作为成品
     if lay is None:                       # 无 Mesh: 按矩形的高度定位原始 Sprite
         lay = sprite_crop(tex, srect)
+        # 普通 Sprite 填满布局矩形。mRawSpriteSize 可能只是 4×4 占位值。
+        dw, dh = max(1, round(w)), max(1, round(h))
         ytop = float(h)                   # 直接按矩形高度贴(不要再乘 sh, 否则会被推飞出画布)
     else:
+        rw, rh = L["raw"]
+        sw, sh = (w / rw, h / rh) if rw > 0 and rh > 0 else (1.0, 1.0)
+        dw, dh = round(lay.width * sw), round(lay.height * sh)
         # mesh 顶点是「图层原稿」的像素坐标, 原点(0,0) 就是该 Image 矩形的左下角,
         # 原点之上 ymax 处是图像顶边。所以必须用 ymax 定位, 而不是矩形高度:
         # 多数图层 ymax≈mRawSpriteSize.y, 与旧公式只差 1~4 像素(看不出来);
@@ -538,7 +537,6 @@ def layer_bitmap(pf: PaintingPrefab, L: dict, export_layer=None):
         export_layer(L["name"], lay)
 
     # 2) 缩放到 RectTransform 给出的矩形尺寸
-    dw, dh = int(round(lay.width * sw)), int(round(lay.height * sh))
     if (dw, dh) != lay.size and dw > 0 and dh > 0:
         lay = lay.resize((dw, dh), Image.BILINEAR)
 
