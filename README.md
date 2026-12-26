@@ -2,11 +2,11 @@
 
 从本地《碧蓝航线》资源还原静态立绘和表情差分，导出 Spine、Live2D、过场背景和静态登录图。提供中文 Windows x64 便携版，自带运行环境，可直接解压使用。
 
-**[下载 v1.1.0 Windows x64 便携包](https://github.com/kisaki-love/BLHX-painting-restore/releases/download/v1.1.0/PaintingRestore-v1.1.0-windows-x64.zip)** · [本版更新](https://github.com/kisaki-love/BLHX-painting-restore/releases/tag/v1.1.0) · [所有发布](https://github.com/kisaki-love/BLHX-painting-restore/releases) · [English](#english)
+**[下载稳定版 v1.1.0 Windows x64 便携包](https://github.com/kisaki-love/BLHX-painting-restore/releases/download/v1.1.0/PaintingRestore-v1.1.0-windows-x64.zip)** · [稳定版更新](https://github.com/kisaki-love/BLHX-painting-restore/releases/tag/v1.1.0) · [所有发布](https://github.com/kisaki-love/BLHX-painting-restore/releases) · [English](#english)
 
 **仅供个人非商业学习与交流。** 请使用有权处理的本地文件，未经许可不得商用。工具不附带游戏资源。
 
-v1.1.0 支持本地更新检测、MuMu 资源同步和增量导出。没有模拟器也可使用本地功能。静态立绘扫描和导出不包含 NPC。
+本分支为 2.0.0-dev 本地测试版，页面下载链接仍指向已发布的稳定版。没有模拟器也可使用本地功能。静态立绘扫描和导出不包含 NPC。
 
 ## 三步开始
 
@@ -15,6 +15,14 @@ v1.1.0 支持本地更新检测、MuMu 资源同步和增量导出。没有模�
 3. **在左侧选资源类型**，中间搜索并勾选，底部设定输出目录并开始导出。队列里可打开实际产物、取消本批或重试未完成的资源。
 
 ![Windows 工作台及顶部的目录指南按钮](docs/界面.png)
+
+## 画廊和工作台（本地测试版）
+
+- 用顶部开关在大图画廊与紧凑工作台之间切换。单击卡片预览，点击勾选角标或按空格加入批量选择。切换时保留搜索、当前资源和勾选。左侧「资源目录」可重新显示路径栏。
+- 静态立绘先展示缩略图，再按需还原完整画面。滚轮缩放、按住左键拖动，双击进入全屏，Esc 返回。1:1 按物理像素显示。Spine 与 Live2D 展示游戏缩略图，不播放动画。
+- 展开「图层」切换表情、显示或隐藏独立图层。Ctrl + 单击可单独查看一层，再次操作恢复全部。已画进同一贴图的内容无法单独拆分。点击「恢复默认」还原原始图层与默认表情。
+- 「导出当前画面」按原始分辨率另存透明 PNG，保留可见图层和表情，不包含界面底色、缩放和拖动。请选择新文件名。原有普通导出、增量导出与另存互相独立。
+- 右上角设置可更改显示、目录和同步偏好，保存后生效。默认跟随系统缩放，窗口空间不足时可滚动查看。面板使用雾白渐变，透明效果取决于系统设置及 Windows 支持情况。
 
 ## 本地更新检测（无需 MuMu）
 
