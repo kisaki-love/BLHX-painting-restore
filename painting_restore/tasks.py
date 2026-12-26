@@ -169,8 +169,17 @@ def process(job, name, stage, folder):
     pf = engine.read_prefab(str(Path(painting) / name), name)
     if not pf.layers:
         raise ValueError("配置中没有可还原的图层")
+    used_labels = set()
+
     def layer(label, image):
-        image.save(folder / f"{name}__layer__{safe_name(label)}.png")
+        stem = safe_name(label)
+        candidate = stem
+        index = 1
+        while candidate.casefold() in used_labels:
+            index += 1
+            candidate = f"{stem}_{index}"
+        used_labels.add(candidate.casefold())
+        image.save(folder / f"{name}__layer__{candidate}.png")
 
     probe = {}
     base, missing = engine.composite(pf, probe=probe, stage=stage,

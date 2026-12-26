@@ -123,3 +123,24 @@ class Transactions(unittest.TestCase):
             self.assertEqual(checked.paths, (report,))
             self.assertEqual(events[-1].result.paths, ())
             self.assertEqual(report.read_text(encoding="utf-8-sig"), str(checked) + "\n")
+
+    def test_duplicate_layers_are_not_overwritten(self):
+        from types import SimpleNamespace
+        from PIL import Image
+        prefab = SimpleNamespace(layers=["body"], face_rect=None)
+        def compose(pf, *, export_layer, **kwargs):
+            for label, color in [("part", "red"), ("part", "blue"), ("part_2", "green")]:
+                export_layer(label, Image.new("RGBA", (1, 1), color))
+            return Image.new("RGBA", (1, 1), "red"), []
+        with tempfile.TemporaryDirectory() as folder:
+            base = Path(folder)
+            job = Job(base / "assets", base / "out", ("ship",), layers=True)
+            with (patch("painting_restore.rendering.read_prefab", return_value=prefab),
+                  patch("painting_restore.rendering.composite", side_effect=compose)):
+                for _ in range(2):
+                    self.assertEqual(execute(job)[0].status, "成功")
+            colors = set()
+            for p in (job.output / "ship").glob("ship__layer__*.png"):
+                with Image.open(p) as image:
+                    colors.add(image.getpixel((0, 0)))
+            self.assertEqual(colors, {(255, 0, 0, 255), (0, 0, 255, 255), (0, 128, 0, 255)})
