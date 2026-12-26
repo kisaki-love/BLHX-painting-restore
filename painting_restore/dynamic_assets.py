@@ -29,6 +29,8 @@ def image_entry(kind, directory, bundle):
     name = bundle.casefold()
     if name.endswith((".manifest", "_res")):
         return False
+    if directory == "newloading" and name == "loading_data":
+        return False  # 加载图路径索引，不包含可导出的纹理。
     if directory == "loadingbg":
         return name.startswith("login") == (kind == "startup")
     if directory in ("gallerypic", "mangapic"):

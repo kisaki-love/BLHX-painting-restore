@@ -19,7 +19,7 @@ class BackgroundCatalogTest(unittest.TestCase):
                              "bg/intro_HX", "loadingbg/bg_build_1_hx", "gallerypic/bg_1",
                              "gallerypic/bg_1_t", "gallerypic/anniversary_hx", "mangapic/99", "storymap/map_1",
                              "clutter/logo", "clutter/assigned_bg_login_year", "clutter/some_button",
-                             "updatebg/patch_day"]:
+                             "updatebg/patch_day", "newloading/loading_data"]:
                 f = root / relative
                 f.parent.mkdir(parents=True, exist_ok=True)
                 f.touch()
