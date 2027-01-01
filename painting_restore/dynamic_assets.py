@@ -120,6 +120,31 @@ def write_json(path, value):
     path.write_text(json.dumps(value, indent=2, ensure_ascii=True), encoding="utf8")
 
 
+def binding_summary(files, motions):
+    """Summarize source diagnostics separately from conversion errors."""
+    affected = set()
+    missing = set()
+    count = empty = 0
+    for item in files:
+        for label, rows in item.get("binding_diagnostics", {}).items():
+            if label == "empty":
+                empty += 1
+            elif label.startswith(("源模型无目标 ", "预制体路径不存在 ")):
+                count += len(rows)
+                if label.startswith("源模型无目标 "):
+                    missing.add(label.split(" ", 1)[1])
+            else:
+                continue
+            affected.add(item["file"])
+    if not affected:
+        return {}
+    idle = {entry["File"] for entry in motions.get("Idle", [])}
+    idle_files = sorted({item["file"] for item in files if item.get("source_clip") in affected
+                         and item["file"] in idle})
+    return dict(clips=len(affected), unmatched_bindings=count, missing_ids=sorted(missing),
+                idle_clips=idle_files, empty_clips=empty)
+
+
 def export_assets(job, name, stage, folder, notes=None):
     if notes is None:
         notes = []
@@ -293,7 +318,19 @@ def export_assets(job, name, stage, folder, notes=None):
         write_json(folder/(name+".model3.json"),model)
     else:
         problems.append("模型或贴图索引不完整，无法生成可靠的 model3.json。")
+    summary = binding_summary(files, motions)
+    if summary:
+        message = [f"{summary['clips']} 个源动作有绑定说明"]
+        if summary["unmatched_bindings"]:
+            message.append(f"{summary['unmatched_bindings']} 条绑定在当前模型或预制体中没有匹配目标")
+        if summary["idle_clips"]:
+            message.append("涉及默认待机")
+        if summary["empty_clips"]:
+            message.append(f"{summary['empty_clips']} 个空动作")
+        notes.append("，".join(message) + "。原始动作已保留，详见 manifest.json。")
     manifest = dict(kind=kind, files=files, issues=problems, notes=notes + source_notes)
+    if summary:
+        manifest["binding_summary"] = summary
     if any(metadata.values()):
         manifest["playback"] = {key: records for key, records in metadata.items() if records}
     write_json(folder/"manifest.json",manifest)

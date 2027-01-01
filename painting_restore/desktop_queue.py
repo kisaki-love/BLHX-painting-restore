@@ -52,9 +52,9 @@ class ExportQueue(QFrame):
         self.stage.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
         self.completed = QLabel()
         self.completed.setObjectName("sectionHeading")
-        self.issue_button = QPushButton("定位异常", objectName="quiet")
+        self.issue_button = QPushButton("需关注", objectName="quiet")
         self.issue_button.setIcon(icon("filter"))
-        self.issue_button.setToolTip("逐个查看失败、部分完成或取消的条目")
+        self.issue_button.setToolTip("逐个查看有说明、失败、部分完成或取消的条目")
         self.issue_button.clicked.connect(self._next_issue)
         self.issue_button.setEnabled(False)
         self.cancel_button = QPushButton("取消本批")
@@ -237,10 +237,10 @@ class ExportQueue(QFrame):
             row.setText(2, result.stage)
             row.setToolTip(0, result.name)
             row.setToolTip(2, result.stage)
-            if result.status in RETRYABLE:
+            if result.status in RETRYABLE or result.status == "已导出（有说明）":
                 self._issues.append(row)
                 self.issue_button.setEnabled(True)
-                self.issue_button.setText(f"定位异常 {len(self._issues)}")
+                self.issue_button.setText(f"需关注 {len(self._issues)}")
                 row.setIcon(1, icon("help", "#cb7128"))
             elif result.status == "已跳过":
                 row.setIcon(1, icon("minus"))

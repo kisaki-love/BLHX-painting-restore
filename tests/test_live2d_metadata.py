@@ -31,7 +31,9 @@ class Live2DMetadataTest(unittest.TestCase):
         track.path_id, track.get_raw_data = 3, lambda: b"original-clip"
         objects = {obj.path_id: obj for obj in (moc, texture, track)}
         details = [{"path_crc": 42, "property_crc": 2353026298, "script_path_id": "9"}]
-        for category, status in (("源模型无目标 Part14", "成功"), ("CubismPart", "部分完成")):
+        for category, status in (("源模型无目标 Part14", "已导出（有说明）"),
+                                 ("预制体路径不存在 CubismPart", "已导出（有说明）"),
+                                 ("empty", "已导出（有说明）"), ("CubismPart", "部分完成")):
             with self.subTest(category=category), TemporaryDirectory() as directory:
                 root = Path(directory)
                 job = Job(root / "resources", root / "out", ("skin",), asset_kind="live2d")
@@ -46,11 +48,27 @@ class Live2DMetadataTest(unittest.TestCase):
                 self.assertEqual(result.status, status)
                 self.assertEqual(raw["binding_diagnostics"], {category: details})
                 self.assertEqual((output / raw["file"]).read_bytes(), b"original-clip")
-                if status == "成功":
+                if status == "已导出（有说明）":
                     self.assertTrue(manifest["notes"])
-                    self.assertFalse(result.detail)
+                    self.assertIn("manifest.json", result.detail)
+                    self.assertEqual(manifest["issues"], [])
+                    self.assertEqual(manifest["binding_summary"]["clips"], 1)
                 else:
                     self.assertIn("绑定未转换", result.detail)
+
+    def test_summary_uses_actual_idle_reference_and_counts_clips_once(self):
+        files = [
+            {"type":"AnimationClip", "file":"a", "binding_diagnostics":{
+                "源模型无目标 Param15":[{}], "预制体路径不存在 CubismPart":[{}, {}]}},
+            {"type":"AnimationClip", "file":"b", "binding_diagnostics":{"源模型无目标 Param15":[{}]}},
+            {"type":"CubismMotion", "file":"idle2.json", "source_clip":"a"},
+            {"type":"CubismMotion", "file":"wave.json", "source_clip":"b"}]
+        summary = dynamic_assets.binding_summary(files, {"Idle":[{"File":"wave.json"}]})
+        self.assertEqual(summary["clips"], 2)
+        self.assertEqual(summary["unmatched_bindings"], 4)
+        self.assertEqual(summary["idle_clips"], ["wave.json"])
+        self.assertEqual(summary["missing_ids"], ["Param15"])
+        self.assertFalse(dynamic_assets.binding_summary([], {}))
 
     def test_events_preserve_arguments_and_use_clip_relative_time(self):
         event = {"time": 1.5, "functionName": "OnAnimEvent", "data": "音声",

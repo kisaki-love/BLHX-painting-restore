@@ -50,6 +50,16 @@ class FluentDialogTests(unittest.TestCase):
         self.assertEqual(len(d.rows), 611)
         d.close()
 
+    def test_source_diagnostic_is_visible_but_not_a_failed_job(self):
+        q = ExportQueue()
+        self.addCleanup(q.close)
+        q.begin(Job(Path("source"), Path("output"), ("ship",), asset_kind="live2d"), "Live2D")
+        q.finish([Result("ship", "已导出（有说明）", "提交文件", "涉及默认待机")])
+        self.assertTrue(q.issue_button.isEnabled())
+        q.issue_button.click()
+        self.assertEqual(q.tree.currentItem().text(1), "已导出（有说明）")
+        self.assertFalse(q.retry_button.isEnabled())
+
     def test_queue_cycles_through_problems_and_retries_one(self):
         q = ExportQueue()
         retries = []
