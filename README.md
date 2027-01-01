@@ -1,10 +1,12 @@
-# 碧蓝航线资源工作台 · v2.0.0
+# 碧蓝航线资源工作台 · v2.0.1
 
 在**画廊**里挑选角色，切换到**工作台**检查图层和表情，再将当前画面另存为透明 PNG。也可以批量导出本地《碧蓝航线》的静态立绘、Spine、Live2D、剧情背景和登录图。
 
-**[下载 v2.0.0 Windows x64 便携包](https://github.com/kisaki-love/BLHX-painting-restore/releases/download/v2.0.0/PaintingRestore-v2.0.0-windows-x64.zip)** · [本版更新](https://github.com/kisaki-love/BLHX-painting-restore/releases/tag/v2.0.0) · [所有发布](https://github.com/kisaki-love/BLHX-painting-restore/releases) · [English](#english)
+**[下载 v2.0.1 Windows x64 便携包](https://github.com/kisaki-love/BLHX-painting-restore/releases/download/v2.0.1/PaintingRestore-v2.0.1-windows-x64.zip)** · [本版更新](https://github.com/kisaki-love/BLHX-painting-restore/releases/tag/v2.0.1) · [所有发布](https://github.com/kisaki-love/BLHX-painting-restore/releases) · [English](#english)
 
 **仅供个人非商业学习与交流。** 请使用有权处理的本地文件，未经许可不得商用。工具不附带游戏资源。
+
+**v2.0.1 更新**　Live2D 导出队列现在会提示未匹配的动画绑定，并标明是否涉及默认待机。点击「需关注」查看说明，详情见 [更新记录](CHANGELOG.md)。
 
 ## 画廊 · 先预览，再选择
 
@@ -143,4 +145,4 @@ py -3.12 -m venv .venv
 
 ## English
 
-**Azur Lane Painting Restore** reconstructs static paintings and expressions from local game files and exports Spine, Live2D, story and loading assets, and static login images. The Windows x64 ZIP includes a Simplified Chinese desktop app and a CLI. Extract the whole ZIP, launch `PaintingRestore.exe`, and choose the package folder, `files`, or `AssetBundles`. The app can also read built-in assets from an intact `base.apk` in the package folder or its `安装包` subfolder. Switch between Gallery and Workbench to preview static paintings, change expressions, toggle available layers and save a separate transparent PNG. Use local snapshots without an emulator, or sync the Chinese game client from MuMu. Incremental export skips unchanged items with complete outputs. [Download v2.0.0](https://github.com/kisaki-love/BLHX-painting-restore/releases/tag/v2.0.0)
+**Azur Lane Painting Restore** reconstructs static paintings and expressions from local game files and exports Spine, Live2D, story and loading assets, and static login images. The Windows x64 ZIP includes a Simplified Chinese desktop app and a CLI. Extract the whole ZIP, launch `PaintingRestore.exe`, and choose the package folder, `files`, or `AssetBundles`. The app can also read built-in assets from an intact `base.apk` in the package folder or its `安装包` subfolder. Switch between Gallery and Workbench to preview static paintings, change expressions, toggle available layers and save a separate transparent PNG. Use local snapshots without an emulator, or sync the Chinese game client from MuMu. Incremental export skips unchanged items with complete outputs. Live2D exports now flag unmatched source bindings and identify affected default idle motions. [Download v2.0.1](https://github.com/kisaki-love/BLHX-painting-restore/releases/tag/v2.0.1)
